@@ -33,6 +33,15 @@ return [
         'url' => env('AUTOBIOMETRIK_URL', 'http://127.0.0.1:5000'),
     ],
 
+    // Perilaku halaman anjungan (semua bisa diubah lewat .env).
+    'anjungan' => [
+        'idle_seconds'     => (int) env('ANJUNGAN_IDLE_SECONDS', 60),     // layar kembali ke awal bila diam
+        'done_seconds'     => (int) env('ANJUNGAN_DONE_SECONDS', 20),     // jeda setelah verifikasi berhasil
+        'sep_url'          => env('ANJUNGAN_SEP_URL', ''),                // mis. http://server/sep?noka={noka}
+        'sep_auto_seconds' => (int) env('ANJUNGAN_SEP_AUTO_SECONDS', 5),  // 0 = hanya tombol, tanpa otomatis
+        'lang'             => env('ANJUNGAN_LANG', 'id'),                 // id | en
+    ],
+
     // Kredensial vClaim dari BPJS. Isi lewat .env, jangan ditaruh di JavaScript.
     'vclaim' => [
         'base_url' => env('VCLAIM_BASE_URL', 'https://apijkn-dev.bpjs-kesehatan.go.id/vclaim-rest-dev'),

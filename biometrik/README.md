@@ -31,7 +31,8 @@ php artisan serve --port=8000
 Buka `http://127.0.0.1:8000/biometrik`. Tombol verifikasi baru berfungsi setelah `jec-biometrik.exe`
 berjalan di komputer yang sama (lihat [`../jec-biometrik`](../jec-biometrik)).
 
-`VCLAIM_FAKE=true` di `.env` memakai mode uji tanpa BPJS. Ubah ke `false` dan isi kredensial vClaim
-untuk pemakaian sungguhan.
+`VCLAIM_FAKE=true` di `.env` memakai mode uji tanpa BPJS (halaman menampilkan label "MODE UJI"). Ubah ke
+`false` dan isi kredensial vClaim untuk pemakaian sungguhan. Pengaturan lain (bahasa, layar kembali otomatis,
+alamat SEP) ada di `.env.example` dengan awalan `ANJUNGAN_`; rinciannya di [`docs/PANDUAN.md`](../docs/PANDUAN.md).
 
 Dibangun di atas [Laravel](https://laravel.com) (lisensi MIT).

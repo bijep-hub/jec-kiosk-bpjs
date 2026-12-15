@@ -9,6 +9,9 @@ use RuntimeException;
 
 class VclaimService
 {
+    /** Kode pengecualian: kredensial vClaim di .env belum diisi. */
+    public const ERR_NOT_CONFIGURED = 1001;
+
     /**
      * Apakah peserta sudah melakukan validasi biometrik pada tanggal pelayanan?
      */
@@ -23,7 +26,7 @@ class VclaimService
         $cfg = config('services.vclaim');
         foreach (['cons_id', 'secret', 'user_key'] as $k) {
             if (empty($cfg[$k])) {
-                throw new RuntimeException("Konfigurasi vClaim belum lengkap: VCLAIM_" . strtoupper($k));
+                throw new RuntimeException("Konfigurasi vClaim belum lengkap: VCLAIM_" . strtoupper($k), self::ERR_NOT_CONFIGURED);
             }
         }
 

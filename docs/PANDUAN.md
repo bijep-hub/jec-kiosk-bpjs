@@ -61,6 +61,13 @@ php artisan migrate --force
 | `VCLAIM_FAKE` | `true` = mode uji tanpa BPJS (dianggap valid setelah 3 kali cek). **Ubah ke `false` untuk sungguhan** |
 | `VCLAIM_FINGERPRINT_PATH` | Path pengecekan validasi biometrik. Cocokkan dengan dokumentasi vClaim Anda |
 | `AUTOBIOMETRIK_URL` | Biasanya tidak perlu diubah (`http://127.0.0.1:5000`) |
+| `ANJUNGAN_LANG` | Bahasa awal layar: `id` atau `en` |
+| `ANJUNGAN_IDLE_SECONDS` | Layar kembali ke awal bila tidak disentuh sekian detik (bawaan 60; `0` = nonaktif) |
+| `ANJUNGAN_DONE_SECONDS` | Jeda sebelum layar kembali ke awal setelah verifikasi berhasil (bawaan 20) |
+| `ANJUNGAN_SEP_URL` | Alamat sistem pendaftaran/SEP tujuan setelah berhasil. `{noka}` diganti nomor peserta, mis. `http://server-rs/sep?noka={noka}`. Kosong = tampil pesan "lanjut ke loket" |
+| `ANJUNGAN_SEP_AUTO_SECONDS` | Hitung mundur sebelum dialihkan otomatis (bawaan 5; `0` = hanya tombol) |
+
+Setelah mengubah `.env`, bila Anda pernah menjalankan `php artisan config:cache`, jalankan `php artisan config:clear`.
 
 `.env` berisi rahasia dan tidak ikut di repositori. Jangan dibagikan.
 
@@ -152,9 +159,39 @@ Di `config.json`, ubah `"dry_run": true`, jalankan ulang program, lalu buka
 `http://127.0.0.1:5000/run_exe?no_peserta=0001234567890`. Frista harus terbuka tanpa ada yang diketik,
 dan `http://127.0.0.1:5000/status` menampilkan `"state":"ready"`. Setelah itu kembalikan ke `false`.
 
-### B5. Coba verifikasi sungguhan
+### B5. Uji akun asli (satu kali, tanpa pasien)
+
+Pastikan `dry_run` di `config.json` sudah `false` dan program versi terbaru sudah berjalan
+(`pasang-autostart.bat`). Lalu klik dua kali `jec-biometrik\uji-akun.bat`.
+
+- Frista terbuka dan login otomatis dengan akun di `config.json`, lalu ditutup. Hasilnya tampil
+  **BERHASIL** (jendela utama Frista muncul) atau **GAGAL** dengan alasannya.
+- Untuk aplikasi sidik jari: `jec-biometrik\uji-akun.bat -App finger`. Hasilnya tidak bisa diperiksa
+  otomatis, jadi jendelanya dibiarkan terbuka 10 detik agar Anda melihat apakah login masuk.
+- Jangan menyentuh keyboard dan mouse selama uji. Ini hanya **satu** kali percobaan login, jadi tidak
+  menambah risiko akun terkunci karena salah berulang. Username dan password tidak ditampilkan.
+- Bila GAGAL: periksa `jec-biometrik.log`, lalu pastikan akun bisa login manual.
+
+### B6. Coba verifikasi sungguhan
 
 Buka halaman anjungan di komputer itu, isi satu nomor BPJS, lalu pilih cara verifikasi.
+
+---
+
+## Fitur halaman anjungan
+
+- **Pindai barcode/QR kartu.** Sambungkan pemindai barcode USB (yang bekerja seperti keyboard). Saat
+  halaman terbuka di tahap memasukkan nomor, pindai kartu dan nomor 13 digit terisi sendiri. Bila QR berisi
+  teks lain, nomor 13 digit diambil dari dalamnya. Pemindai kamera di browser tidak dipakai karena
+  browser hanya mengizinkan kamera pada alamat HTTPS atau localhost.
+- **Dua bahasa.** Tombol **ID / EN** di kanan atas. Bahasa kembali ke bawaan untuk pasien berikutnya.
+- **Pesan error untuk pasien.** Pesannya sederhana dan diakhiri kode (E01 dan seterusnya). Rincian teknis
+  hanya ada di konsol browser (F12) untuk petugas. Daftar kode ada di bagian pemecahan masalah.
+- **Layar kembali otomatis.** Bila tidak disentuh, muncul hitung mundur 10 detik lalu layar dikosongkan,
+  agar nomor pasien sebelumnya tidak terlihat orang berikutnya. Tidak berjalan saat verifikasi berlangsung.
+- **Lanjut ke pendaftaran/SEP.** Setelah verifikasi berhasil, pasien dialihkan ke `ANJUNGAN_SEP_URL`
+  (otomatis setelah hitung mundur, atau lewat tombol).
+- **Penanda mode uji.** Bila `VCLAIM_FAKE=true`, tampil label kuning "MODE UJI" agar tidak terlupa.
 
 ---
 
@@ -195,6 +232,15 @@ bila perlu. Bila verifikasi tidak selesai dalam 3 menit, penantian berhenti dan 
 | Keyboard dan mouse terkunci terus | Tekan Ctrl+Alt+Del, lalu tutup program lewat Task Manager. Program melepas kunci otomatis setelah batas waktu |
 | Aplikasi tidak menutup otomatis | Cek `VCLAIM_*` di `.env` server, dan path `VCLAIM_FINGERPRINT_PATH`. Pastikan `VCLAIM_FAKE=false` hanya bila kredensial sudah benar |
 | Browser meminta izin akses jaringan lokal | Pilih **Izinkan**. Halaman memang perlu memanggil program di komputer itu sendiri |
+| Kode E01 | Program verifikasi (`jec-biometrik.exe`) belum berjalan di komputer itu |
+| Kode E02 | Alamat server belum ada di `allowed_origins` (lihat 403 di atas) |
+| Kode E03 | Masih ada proses verifikasi berjalan. Tunggu, atau tekan Tutup Frista/Fingerprint |
+| Kode E04 | Nomor kartu bukan 13 digit angka |
+| Kode E05 | Aplikasi gagal dibuka atau login: cek `jec-biometrik.log` dan jalankan `uji-akun.bat` |
+| Kode E06 | Verifikasi tidak selesai dalam 3 menit |
+| Kode E07 | vClaim tidak terjangkau atau menolak: cek internet, `VCLAIM_BASE_URL`, kredensial, dan `storage\logs\laravel.log` |
+| Kode E08 | `VCLAIM_CONS_ID`, `VCLAIM_SECRET`, atau `VCLAIM_USER_KEY` di `.env` belum diisi |
+| Kode E10 | Isi barcode/QR tidak memuat nomor 13 digit |
 | Halaman tidak terbuka dari komputer lain | Cek firewall (port 8000), apakah Apache berjalan, dan apakah alamat IP server berubah |
 
 ---
@@ -215,6 +261,6 @@ bila perlu. Bila verifikasi tidak selesai dalam 3 menit, penantian berhenti dan 
 Sudah diuji: server dan semua endpoint, alur halaman sampai penutupan otomatis (mode uji), membuka dan
 menemukan jendela Frista serta aplikasi sidik jari, dan pengetikan pada jendela uji.
 
-Belum teruji dengan akun BPJS asli: tombol Login Frista, pengisian nomor peserta di Frista dan di aplikasi
+Belum teruji dengan akun BPJS asli (gunakan `uji-akun.bat` untuk bagian login): tombol Login Frista, pengisian nomor peserta di Frista dan di aplikasi
 sidik jari (diturunkan dari program lama), dan pengecekan vClaim sungguhan (path dan arti `kode = "1"`).
 Uji bagian-bagian ini dulu sebelum dipakai untuk pasien.

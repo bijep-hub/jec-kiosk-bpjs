@@ -69,3 +69,10 @@ Dua bagian yang diturunkan dari program lama dan perlu dipastikan saat uji perta
 - **Frista:** nomor peserta diketik ke `TkChild2` di jendela utama.
 - **Sidik jari:** setelah login, program menunggu 3 detik lalu mengetik nomor peserta. Bila aplikasi
   sidik jari tidak membutuhkannya, ubah `finger_send_noka` menjadi `false`.
+
+## Uji akun
+
+`GET /uji_login` (atau klik dua kali `uji-akun.bat`) membuka Frista, login satu kali dengan akun di
+`config.json`, lalu melaporkan berhasil atau gagal dan menutup Frista. `?app=finger` melakukan hal yang
+sama untuk aplikasi sidik jari (hasilnya diperiksa manual). Ditolak bila `dry_run` menyala atau
+username/password kosong. Kredensial tidak pernah ikut di respons maupun log.

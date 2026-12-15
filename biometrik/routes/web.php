@@ -12,6 +12,14 @@ Route::get('/biometrik', function () {
     return view('biometrik', [
         // Alamat AutoBiometrik (berjalan di PC petugas, bukan di server).
         'bioUrl' => config('services.autobiometrik.url', 'http://127.0.0.1:5000'),
+        'cfg' => [
+            'idle'    => max(0, (int) config('services.anjungan.idle_seconds')),
+            'done'    => max(0, (int) config('services.anjungan.done_seconds')),
+            'sepUrl'  => (string) config('services.anjungan.sep_url'),
+            'sepAuto' => max(0, (int) config('services.anjungan.sep_auto_seconds')),
+            'lang'    => config('services.anjungan.lang') === 'en' ? 'en' : 'id',
+            'fake'    => (bool) config('services.vclaim.fake'),
+        ],
     ]);
 });
 
@@ -19,13 +27,15 @@ Route::get('/biometrik', function () {
 // Di aplikasi sebenarnya, pasang middleware login (mis. ->middleware('auth')).
 Route::get('/biometrik/status/{noka}', function (string $noka, VclaimService $vclaim) {
     if (!preg_match('/^\d{13}$/', $noka)) {
-        return response()->json(['valid' => false, 'message' => 'Nomor BPJS tidak valid.'], 422);
+        return response()->json(['valid' => false, 'code' => 'bad_number'], 422);
     }
 
     try {
         return response()->json(['valid' => $vclaim->biometrikValid($noka)]);
     } catch (Throwable $e) {
         report($e);
-        return response()->json(['valid' => false, 'error' => true, 'message' => $e->getMessage()], 502);
+        // Rincian teknis hanya di log; pasien hanya menerima kode umum.
+        $code = $e->getCode() === VclaimService::ERR_NOT_CONFIGURED ? 'not_configured' : 'unreachable';
+        return response()->json(['valid' => false, 'error' => true, 'code' => $code], 502);
     }
 })->where('noka', '[0-9]+');

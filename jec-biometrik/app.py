@@ -13,6 +13,7 @@ Endpoint (kompatibel dengan versi sebelumnya):
 Tambahan:
     GET /status                           keadaan makro (idle/starting/logging_in/ready/error)
     GET /health                           cek program hidup
+    GET /uji_login[?app=finger]           uji akun: buka aplikasi, login dengan config.json, laporkan hasilnya
 """
 import ctypes
 import json
@@ -29,7 +30,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 APP_NAME = "JEC Biometrik"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 CREATE_NO_WINDOW = 0x08000000
 
 
@@ -202,7 +203,7 @@ def launch(path: str) -> None:
 # --------------------------------------------------------------------------- #
 # Makro Frista (verifikasi wajah)
 # --------------------------------------------------------------------------- #
-def macro_frista(noka: str) -> None:
+def macro_frista(noka: str | None) -> None:
     T = CFG["timeout_sec"]
     login = title_spec(CFG["frista_login_title"])
     main = title_spec(CFG["frista_main_title"])
@@ -249,21 +250,22 @@ def macro_frista(noka: str) -> None:
                 send_keys(login, "TkChild3", "{ENTER}")
         if not wait_until(lambda: window_exists(main), T):
             raise MacroError("Jendela utama Frista tidak muncul. Periksa username/password dan koneksi internet.")
-        ctrl = CFG["frista_noka_control"]
-        if not wait_until(lambda: control_exists(main, ctrl), 10):
-            raise MacroError("Kolom nomor peserta di Frista belum siap.")
-        autoit.win_activate(main)
-        autoit.control_focus(main, ctrl)
-        send_raw(main, ctrl, noka)
+        if noka:
+            ctrl = CFG["frista_noka_control"]
+            if not wait_until(lambda: control_exists(main, ctrl), 10):
+                raise MacroError("Kolom nomor peserta di Frista belum siap.")
+            autoit.win_activate(main)
+            autoit.control_focus(main, ctrl)
+            send_raw(main, ctrl, noka)
     finally:
         block_input(False)
-    set_state("ready", "frista", "Nomor peserta terisi")
+    set_state("ready", "frista", "Nomor peserta terisi" if noka else "Login berhasil (uji akun)")
 
 
 # --------------------------------------------------------------------------- #
 # Makro Aplikasi Sidik Jari
 # --------------------------------------------------------------------------- #
-def macro_finger(noka: str) -> None:
+def macro_finger(noka: str | None) -> None:
     T = CFG["timeout_sec"]
     win = "[TITLE:" + CFG["finger_title"] + "]"
 
@@ -290,7 +292,7 @@ def macro_finger(noka: str) -> None:
         send_raw(win, "", CFG["password"]); pause()
         send_keys(win, "", "{TAB}"); pause()
         send_keys(win, "", "{SPACE}")                      # tombol Login
-        if CFG["finger_send_noka"]:
+        if noka and CFG["finger_send_noka"]:
             time.sleep(CFG["finger_login_wait_sec"])
             send_raw(win, "", noka)
     finally:
@@ -383,6 +385,50 @@ def stop_finger_exe():
 def status():
     with _state_lock:
         return jsonify(_state | {"busy": _run_lock.locked()})
+
+
+@app.get("/uji_login")
+def uji_login():
+    """Uji akun asli dengan SATU kali percobaan login, tanpa mengisi nomor peserta.
+
+    Frista: berhasil bila jendela utama muncul (tanda login diterima). Aplikasi sidik jari
+    (?app=finger): tidak bisa diperiksa otomatis, jadi jendelanya dibiarkan terbuka 10 detik
+    agar petugas melihat hasilnya. Username/password tidak pernah dikembalikan atau dicatat.
+    """
+    which = request.args.get("app", "frista")
+    if which not in ("frista", "finger"):
+        return jsonify(ok=False, message="Parameter app harus frista atau finger."), 400
+    if CFG["dry_run"]:
+        return jsonify(ok=False, message="dry_run masih menyala di config.json; matikan dulu agar login sungguhan diuji."), 400
+    if not CFG["username"] or not CFG["password"]:
+        return jsonify(ok=False, message="username/password di config.json masih kosong."), 400
+    if not _run_lock.acquire(blocking=False):
+        return jsonify(ok=False, message="Masih ada proses verifikasi yang berjalan."), 409
+    try:
+        if which == "frista":
+            macro_frista(None)
+            kill_process("frista.exe")
+            msg = "Login Frista berhasil: jendela utama Frista muncul."
+        else:
+            macro_finger(None)
+            time.sleep(10)
+            kill_process("After.exe")
+            msg = ("Perintah login dikirim ke aplikasi sidik jari. Hasilnya tidak bisa diperiksa otomatis; "
+                   "jendelanya dibuka 10 detik, periksa apakah sudah masuk.")
+        set_state("idle", None, "")
+        return jsonify(ok=True, message=msg)
+    except MacroError as e:
+        log.error("uji_login: %s", e)
+        kill_process("frista.exe" if which == "frista" else "After.exe")
+        set_state("idle", None, "")
+        return jsonify(ok=False, message=str(e))
+    except Exception as e:  # noqa: BLE001
+        log.exception("uji_login: kesalahan tak terduga")
+        set_state("idle", None, "")
+        return jsonify(ok=False, message=f"Kesalahan tak terduga: {e}"), 500
+    finally:
+        block_input(False)
+        _run_lock.release()
 
 
 @app.get("/health")
