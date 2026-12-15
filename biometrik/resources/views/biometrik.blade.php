@@ -461,7 +461,7 @@
 
     let phase = 'input';                             // input | verify | done
     let busy = false, loader = null, watcher = null, lastNoka = '';
-    let currentStop = null, manualTimer = null;
+    let currentStop = null, manualTimer = null, verifiedTimer = null;
     let lastAct = Date.now();
     const touch = () => { lastAct = Date.now(); };
 
@@ -697,6 +697,30 @@
     function stopWatch() {
         if (watcher) { clearInterval(watcher.timer); watcher = null; }
         if (manualTimer) { clearTimeout(manualTimer); manualTimer = null; }
+        if (verifiedTimer) { clearInterval(verifiedTimer); verifiedTimer = null; }
+    }
+
+    // Penutupan otomatis: JEC Biometrik memantau jendela aplikasi dan menandai "verified" saat hasil muncul
+    // (pola diatur di config.json komputer anjungan). Bila tidak diatur, tombol "Saya sudah selesai" tetap bisa dipakai.
+    function startVerifiedPoll(stopKey) {
+        if (verifiedTimer) clearInterval(verifiedTimer);
+        let inFlight = false;
+        const timer = setInterval(async () => {
+            if (inFlight || verifiedTimer !== timer) return;
+            inFlight = true;
+            try {
+                const r = await fetch(BIO + '/status');
+                if (!r.ok) return;
+                const d = await r.json();
+                if (verifiedTimer !== timer || !d.verified) return;
+                stopWatch(); stopLoading();
+                await new Promise(res => setTimeout(res, 2000));   // beri pasien melihat hasil di aplikasi
+                await fetch(BIO + actions[stopKey].path).catch(() => {});
+                finishOk();
+            } catch (e) { /* abaikan: coba lagi */ }
+            finally { inFlight = false; }
+        }, 1000);
+        verifiedTimer = timer;
     }
 
     // Mode manual: pasien menekan "Saya sudah selesai". Bila tidak ditekan dalam 3 menit, aplikasi ditutup dan layar kembali.
@@ -793,6 +817,7 @@
                     phase = 'verify';
                     const stopKey = key === 'frista' ? 'stop-frista' : 'stop-finger';
                     if (MANUAL) startManual(stopKey); else startWatch(nokaValue, stopKey);
+                    startVerifiedPoll(stopKey);
                     startLoading(a.labelKey, EST_SEC[key]);
                     pollReady();
                     show(MANUAL ? 'after_start_manual' : 'after_start', 'info');

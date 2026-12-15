@@ -1,4 +1,4 @@
-JEC Biometrik v1.1.0 - program siap pakai (tanpa perlu build)
+JEC Biometrik v1.2.0 - program siap pakai (tanpa perlu build)
 
 Pasang:
 1. Salin jec-biometrik.exe ke komputer anjungan (mis. C:\JEC\biometrik).

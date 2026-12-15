@@ -205,6 +205,39 @@ Buka halaman anjungan di komputer itu, isi satu nomor BPJS, lalu pilih cara veri
 
 ---
 
+## Penutupan otomatis setelah verifikasi selesai
+
+Agar Frista atau aplikasi sidik jari **menutup sendiri** begitu verifikasi selesai, `jec-biometrik` memantau
+jendela aplikasi dan mencari teks hasil (mis. kotak pesan "berhasil"). Pola teksnya diisi di
+`C:\JEC\biometrik\config.json`, dan harus dicocokkan dengan apa yang benar-benar muncul di aplikasi Anda:
+
+```json
+"frista_success_patterns": ["berhasil"],
+"finger_success_patterns": ["berhasil"],
+"learn": false
+```
+
+Pola dicari (tanpa peduli huruf besar/kecil) pada judul dan teks jendela yang **baru muncul** setelah aplikasi
+siap. Teks yang sudah ada sebelumnya diabaikan. Bila tidak ada pola yang cocok, tombol
+**Saya sudah selesai** tetap bisa dipakai.
+
+**Cara menemukan pola yang tepat (sekali saja):**
+1. Di `config.json` set `"learn": true`, lalu jalankan ulang program.
+2. Lakukan **satu verifikasi asli** sampai hasilnya muncul, lalu tutup aplikasinya.
+3. Buka `jec-biometrik.log` dan cari baris berawalan `[belajar]`. Baris `baru:` menunjukkan jendela atau teks
+   yang muncul. Pilih kata yang khas pada saat berhasil, lalu masukkan ke `*_success_patterns`.
+4. Kembalikan `"learn": false`.
+
+Catatan:
+- Log `[belajar]` bisa memuat **nama atau data pasien** bila tampil di jendela. Jangan dibagikan tanpa disamarkan.
+- Yang bisa dibaca hanya judul jendela dan teks kontrol Windows standar (termasuk kotak pesan). Teks yang
+  digambar sendiri oleh aplikasi (misalnya label di Frista atau layar aplikasi sidik jari) mungkin tidak terbaca.
+  Bila begitu, pakai tombol **Saya sudah selesai** atau API BPJS.
+- Setelah terdeteksi, halaman menunggu 2 detik agar pasien sempat melihat hasil, lalu menutup aplikasi.
+- Isi jendela saat ini bisa dilihat di `http://127.0.0.1:5000/jendela?app=frista` (atau `finger`).
+
+---
+
 ## Fitur halaman anjungan
 
 - **Pindai barcode/QR kartu.** Sambungkan pemindai barcode USB (yang bekerja seperti keyboard). Saat

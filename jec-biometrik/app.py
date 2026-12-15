@@ -13,6 +13,7 @@ Endpoint (kompatibel dengan versi sebelumnya):
 Tambahan:
     GET /status                           keadaan makro (idle/starting/logging_in/ready/error)
     GET /health                           cek program hidup
+    GET /jendela?app=frista|finger        daftar jendela aplikasi (judul + teks), untuk menyelidiki
     GET /uji_login[?app=finger]           uji akun: buka aplikasi, login dengan config.json, laporkan hasilnya
 """
 import ctypes
@@ -30,7 +31,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 APP_NAME = "JEC Biometrik"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 CREATE_NO_WINDOW = 0x08000000
 
 
@@ -65,6 +66,15 @@ DEFAULT_CONFIG = {
     "block_input": True,
     # true = buka aplikasi dan cari jendelanya, tapi TIDAK mengetik apa pun (untuk uji).
     "dry_run": False,
+    # Deteksi "verifikasi selesai": daftar pola regex (tidak peka huruf besar/kecil) yang dicari pada judul/teks
+    # jendela aplikasi setelah siap. Kosong = tidak ada deteksi otomatis. Pola yang SUDAH ada saat aplikasi
+    # siap diabaikan, jadi teks tetap di layar tidak dianggap tanda selesai.
+    "frista_success_patterns": [],
+    "finger_success_patterns": [],
+    # true = catat setiap perubahan jendela aplikasi ke jec-biometrik.log (awalan [belajar]) untuk
+    # menemukan pola yang tepat. Catatan bisa memuat data pasien: jangan dibagikan tanpa disamarkan.
+    "learn": False,
+    "verify_poll_sec": 1.0,
 }
 
 
@@ -100,7 +110,7 @@ logging.getLogger("werkzeug").setLevel(logging.ERROR)
 # Keadaan makro (satu makro pada satu waktu)
 # --------------------------------------------------------------------------- #
 _state_lock = threading.Lock()
-_state = {"state": "idle", "app": None, "message": "", "since": time.time()}
+_state = {"state": "idle", "app": None, "message": "", "since": time.time(), "verified": False}
 _run_lock = threading.Lock()
 
 
@@ -108,7 +118,7 @@ def set_state(state: str, app: str | None = None, message: str = "") -> None:
     with _state_lock:
         if app is not None or state == "idle":
             _state["app"] = app
-        _state.update(state=state, message=message, since=time.time())
+        _state.update(state=state, message=message, since=time.time(), verified=False)
     log.info("state=%s app=%s %s", state, _state["app"], message)
 
 
@@ -260,6 +270,8 @@ def macro_frista(noka: str | None) -> None:
     finally:
         block_input(False)
     set_state("ready", "frista", "Nomor peserta terisi" if noka else "Login berhasil (uji akun)")
+    if noka:
+        watch_verification("frista")
 
 
 # --------------------------------------------------------------------------- #
@@ -298,6 +310,118 @@ def macro_finger(noka: str | None) -> None:
     finally:
         block_input(False)
     set_state("ready", "finger", "Selesai")
+    if noka:
+        watch_verification("finger")
+
+
+# --------------------------------------------------------------------------- #
+# Pemantau jendela: mendeteksi "verifikasi selesai" dari judul/teks jendela aplikasi
+# --------------------------------------------------------------------------- #
+_k32 = ctypes.windll.kernel32
+_u32 = ctypes.windll.user32
+_WNDENUMPROC = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+_u32.SendMessageTimeoutW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_void_p,
+                                     ctypes.c_uint, ctypes.c_uint, ctypes.POINTER(ctypes.c_size_t)]
+_u32.SendMessageTimeoutW.restype = ctypes.c_void_p
+_IMAGES = {"frista": "frista.exe", "finger": "after.exe"}
+
+
+def _process_image(pid: int) -> str:
+    h = _k32.OpenProcess(0x1000, False, pid)            # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h:
+        return ""
+    try:
+        buf = ctypes.create_unicode_buffer(520)
+        size = ctypes.c_ulong(520)
+        if _k32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(size)):
+            return os.path.basename(buf.value).lower()
+        return ""
+    finally:
+        _k32.CloseHandle(h)
+
+
+def list_windows(app_key: str) -> list[dict]:
+    """Jendela terlihat milik proses aplikasi: judul dan teks (termasuk teks kontrol anak, bila ada)."""
+    image = _IMAGES[app_key]
+    found: list[dict] = []
+
+    def cb(hwnd, _lp):
+        if not _u32.IsWindowVisible(hwnd):
+            return True
+        pid = ctypes.c_ulong()
+        _u32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if _process_image(pid.value) != image:
+            return True
+        n = _u32.GetWindowTextLengthW(hwnd)
+        buf = ctypes.create_unicode_buffer(n + 1)
+        _u32.GetWindowTextW(hwnd, buf, n + 1)
+        parts: list[str] = []
+
+        def child_cb(ch, _l):
+            tb = ctypes.create_unicode_buffer(512)
+            res = ctypes.c_size_t()
+            # WM_GETTEXT lintas proses; batas waktu pendek agar tidak macet bila aplikasi sedang sibuk
+            if _u32.SendMessageTimeoutW(ch, 0x000D, 512, tb, 0x0002, 200, ctypes.byref(res)) and tb.value.strip():
+                parts.append(tb.value.strip())
+            return True
+
+        try:
+            _u32.EnumChildWindows(hwnd, _WNDENUMPROC(child_cb), 0)
+        except Exception:
+            pass
+        text = "\n".join(parts)
+        found.append({"title": buf.value, "text": text.strip()})
+        return True
+
+    _u32.EnumWindows(_WNDENUMPROC(cb), 0)
+    return found
+
+
+def _snapshot_lines(wins: list[dict]) -> set[str]:
+    return {f"{w['title']} | {' / '.join(w['text'].split())}"[:300] for w in wins}
+
+
+def watch_verification(app_key: str) -> None:
+    """Pantau jendela aplikasi sampai pola 'selesai' muncul, aplikasi ditutup, atau waktu habis."""
+    patterns = [re.compile(p, re.I) for p in CFG.get(f"{app_key}_success_patterns", []) if p]
+    learn = bool(CFG["learn"])
+    if not patterns and not learn:
+        return
+    image = _IMAGES[app_key]
+    started = _state["since"]
+    base = _snapshot_lines(list_windows(app_key))
+    seen = set(base)
+    if learn:
+        for line in sorted(base):
+            log.info("[belajar] %s awal: %s", app_key, line)
+
+    def loop():
+        end = time.time() + 600
+        while time.time() < end:
+            time.sleep(float(CFG["verify_poll_sec"]))
+            with _state_lock:
+                if _state["since"] != started or _state["state"] != "ready":
+                    return                              # makro baru / aplikasi ditutup
+            try:
+                lines = _snapshot_lines(list_windows(app_key))
+            except Exception:
+                continue
+            if learn:
+                for line in sorted(lines - seen):
+                    log.info("[belajar] %s baru: %s", app_key, line)
+                for line in sorted(seen - lines):
+                    log.info("[belajar] %s hilang: %s", app_key, line)
+            seen.clear(); seen.update(lines)
+            for line in lines - base:                   # hanya yang BARU sejak aplikasi siap
+                if any(p.search(line) for p in patterns):
+                    with _state_lock:
+                        if _state["since"] == started:
+                            _state.update(verified=True, message="Verifikasi selesai terdeteksi")
+                    log.info("verifikasi selesai terdeteksi (%s)", app_key)
+                    return
+        log.info("pemantau %s berhenti (batas waktu)", app_key)
+
+    threading.Thread(target=loop, daemon=True).start()
 
 
 def run_in_background(name: str, fn, noka: str) -> None:
@@ -431,6 +555,15 @@ def uji_login():
         _run_lock.release()
 
 
+@app.get("/jendela")
+def jendela():
+    """Isi jendela aplikasi saat ini, untuk menyelidiki teks yang muncul. Hanya dari komputer ini."""
+    which = request.args.get("app", "frista")
+    if which not in _IMAGES:
+        return jsonify(ok=False, message="Parameter app harus frista atau finger."), 400
+    return jsonify(app=which, windows=list_windows(which))
+
+
 @app.get("/health")
 def health():
     return jsonify(ok=True, app=APP_NAME, version=VERSION)
@@ -443,7 +576,7 @@ def banner() -> None:
       Server: http://{CFG['host']}:{CFG['port']}
       Frista : {CFG['frista_path']}
       Sidik  : {CFG['finger_path']}
-      Mode uji (dry_run): {CFG['dry_run']}
+      Mode uji (dry_run): {CFG['dry_run']}   Mode belajar: {CFG['learn']}
       Tekan Ctrl+C atau tutup jendela ini untuk berhenti.
     =====================================================
     """)

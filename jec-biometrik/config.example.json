@@ -15,5 +15,8 @@
     "finger_login_wait_sec": 3,
     "finger_send_noka": true,
     "block_input": true,
-    "dry_run": false
+    "dry_run": false,
+    "frista_success_patterns": [],
+    "finger_success_patterns": [],
+    "learn": false
 }
