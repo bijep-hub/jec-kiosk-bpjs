@@ -145,6 +145,14 @@
         .ghost:hover:not(:disabled) { background: var(--paper); color: var(--ink); }
         .ghost:disabled { opacity: .5; cursor: not-allowed; }
 
+        #sepframe { position: fixed; inset: 0; z-index: 20; display: none; flex-direction: column; background: var(--mist); }
+        #sepframe .bar2 { display: flex; align-items: center; gap: 16px; padding: 10px 18px; background: var(--ink); color: #fff; }
+        #sepframe .bar2 strong { font-family: var(--display); font-weight: 600; font-size: 1.2rem; }
+        #sepframe .left { margin-left: auto; font-variant-numeric: tabular-nums; color: #cfe3e9; }
+        #sepframe .left.warn { color: var(--amber); font-weight: 700; }
+        #sepdone { min-width: 150px; height: 52px; border-radius: 14px; border: 0; background: var(--ok); color: #fff; font-weight: 700; font-size: 1.1rem; cursor: pointer; }
+        #sepdone:hover { filter: brightness(1.1); }
+        #sepframe iframe { flex: 1; width: 100%; border: 0; background: #fff; }
         .topbar { display: flex; justify-content: flex-end; align-items: center; gap: 14px; margin-bottom: -6px; }
         .lang { display: flex; border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--paper); }
         .lang button { min-width: 64px; height: 46px; border: 0; background: transparent; font-weight: 600; cursor: pointer; color: var(--muted); }
@@ -287,6 +295,14 @@
         </div>
     </main>
 </div>
+<div id="sepframe" role="dialog" aria-modal="true" aria-labelledby="sepframe-title">
+    <div class="bar2">
+        <strong id="sepframe-title" data-t="frame_title">Pendaftaran Mandiri</strong>
+        <span class="left" id="sepleft"></span>
+        <button type="button" id="sepdone" data-t="frame_done">Selesai</button>
+    </div>
+    <iframe id="sepiframe" title="Pendaftaran Mandiri" src="about:blank"></iframe>
+</div>
 <div id="idlebar" role="alert"></div>
 
 <script>
@@ -319,6 +335,9 @@
             staff: 'Petugas:', a_stop_frista: 'Tutup Frista', a_stop_finger: 'Tutup Fingerprint',
             a_frista: 'Verifikasi wajah', a_finger: 'Verifikasi sidik jari',
             code: 'Kode',
+            frame_title: 'Pendaftaran Mandiri', frame_done: 'Selesai',
+            frame_left: 'Sisa waktu {m}:{s}',
+            frame_warn: 'Sesi berakhir dalam {n} detik. Tekan Selesai bila sudah selesai.',
             running: 'Menjalankan {label}...',
             load_prep: '{label} {state} ({s} dtk). Mohon tunggu, jangan sentuh layar atau keyboard.',
             load_almost: '{label} hampir siap. Mohon tunggu sebentar.',
@@ -367,6 +386,9 @@
             staff: 'Staff:', a_stop_frista: 'Close Frista', a_stop_finger: 'Close Fingerprint',
             a_frista: 'Face verification', a_finger: 'Fingerprint verification',
             code: 'Code',
+            frame_title: 'Self Registration', frame_done: 'Done',
+            frame_left: 'Time left {m}:{s}',
+            frame_warn: 'The session ends in {n} seconds. Press Done when you have finished.',
             running: 'Starting {label}...',
             load_prep: '{label} {state} ({s} s). Please wait and do not touch the screen or keyboard.',
             load_almost: '{label} is almost ready. Please wait a moment.',
@@ -602,9 +624,40 @@
     // ---------------------------------------------------------------- Setelah verifikasi berhasil
     let sepTimer = null;
     function clearSep() { if (sepTimer) { clearInterval(sepTimer); sepTimer = null; } sepEl.style.display = 'none'; }
+    const frameEl = document.getElementById('sepframe');
+    const iframeEl = document.getElementById('sepiframe');
+    const leftEl = document.getElementById('sepleft');
+    let frameTimer = null;
+
+    function closeFrame() {
+        if (frameTimer) { clearInterval(frameTimer); frameTimer = null; }
+        frameEl.style.display = 'none';
+        iframeEl.src = 'about:blank';                              // kosongkan sesi pasien di dalam bingkai
+        resetAll();
+    }
+    function openFrame(url) {
+        phase = 'frame'; refresh(); hideIdle();
+        iframeEl.src = url;
+        frameEl.style.display = 'flex';
+        const end = Date.now() + CFG.sepMax * 1000;
+        const tick = () => {
+            const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+            leftEl.textContent = left <= 30
+                ? t('frame_warn', { n: left })
+                : t('frame_left', { m: Math.floor(left / 60), s: String(left % 60).padStart(2, '0') });
+            leftEl.classList.toggle('warn', left <= 30);
+            if (left <= 0) closeFrame();
+        };
+        frameTimer = setInterval(tick, 1000);
+        tick();
+        document.getElementById('sepdone').focus();
+    }
+    document.getElementById('sepdone').addEventListener('click', closeFrame);
+
     function goSep() {
         clearSep();
-        location.href = CFG.sepUrl.split('{noka}').join(encodeURIComponent(lastNoka));
+        const url = CFG.sepUrl.split('{noka}').join(encodeURIComponent(lastNoka));
+        if (CFG.sepMode === 'redirect') location.href = url; else openFrame(url);
     }
     function finishOk() {
         phase = 'done'; refresh(); touch();
