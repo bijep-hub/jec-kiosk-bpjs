@@ -29,6 +29,8 @@ Tombol di halaman memanggil `127.0.0.1:5000` milik komputer yang membuka halaman
 
 ## Memulai
 
+Setelah terpasang, cukup klik dua kali `MULAI-ANJUNGAN.bat` untuk menyalakan semuanya dan membuka browser.
+
 Panduan langkah demi langkah dari awal: **[`docs/PANDUAN.md`](docs/PANDUAN.md)**. Ringkasnya:
 
 1. **Web:** lihat [`biometrik/`](biometrik). Salin `.env.example` menjadi `.env`, isi kredensial vClaim,

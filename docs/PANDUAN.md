@@ -11,6 +11,29 @@ Ada dua bagian yang dipasang di tempat berbeda:
 
 ---
 
+## Cara tercepat: satu klik
+
+Setelah semuanya terpasang (Bagian A dan B di bawah), cukup klik dua kali **`MULAI-ANJUNGAN.bat`** di folder
+utama. Skrip ini otomatis:
+
+1. menyalakan program verifikasi (`jec-biometrik`) bila belum berjalan,
+2. menyalakan server web anjungan bila belum berjalan,
+3. membuka browser ke halaman anjungan.
+
+| File | Fungsi |
+|---|---|
+| `MULAI-ANJUNGAN.bat` | Satu komputer: halaman dibuka di browser biasa |
+| `MULAI-ANJUNGAN-LAYAR-PENUH.bat` | Sama, tetapi layar penuh tanpa bilah alamat (keluar dengan Alt+F4). Cocok untuk anjungan pasien |
+| `BERHENTI-ANJUNGAN.bat` | Mematikan server web anjungan |
+
+Agar menyala sendiri saat komputer hidup, salin pintasan `MULAI-ANJUNGAN-LAYAR-PENUH.bat` ke folder Startup
+(tekan Win+R, ketik `shell:startup`).
+
+Bila komputer lain perlu membuka halaman ini juga, jalankan dengan `-Lan`
+(`powershell -File MULAI-ANJUNGAN.ps1 -Lan`) atau pakai Apache lewat Bagian A5.
+
+---
+
 ## Yang dibutuhkan
 
 **Server web (Bagian A)**
