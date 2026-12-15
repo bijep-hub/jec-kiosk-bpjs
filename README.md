@@ -10,6 +10,11 @@ Terdiri dari dua bagian yang bekerja bersama:
 | [`biometrik/`](biometrik) | Halaman web Laravel: keypad nomor BPJS, tombol verifikasi, indikator tunggu, dan penutupan otomatis setelah verifikasi valid (cek vClaim) | Server (XAMPP/Apache) |
 | [`jec-biometrik/`](jec-biometrik) | Program Windows kecil (Python) yang membuka Frista atau aplikasi sidik jari, login otomatis, dan mengisi nomor peserta | Setiap komputer anjungan |
 
+![Tampilan anjungan](docs/screenshots/1-nomor.jpg)
+
+Tampilan lainnya (menunggu aplikasi siap, dan berhasil) ada di [`docs/PANDUAN.md`](docs/PANDUAN.md).
+Halaman demonya adalah [`biometrik/resources/views/biometrik.blade.php`](biometrik/resources/views/biometrik.blade.php).
+
 ## Cara kerja
 
 ```
@@ -23,6 +28,8 @@ Tombol di halaman memanggil `127.0.0.1:5000` milik komputer yang membuka halaman
 **setiap komputer anjungan** butuh Frista, aplikasi sidik jari, dan `jec-biometrik.exe` sendiri.
 
 ## Memulai
+
+Panduan langkah demi langkah dari awal: **[`docs/PANDUAN.md`](docs/PANDUAN.md)**. Ringkasnya:
 
 1. **Web:** lihat [`biometrik/`](biometrik). Salin `.env.example` menjadi `.env`, isi kredensial vClaim,
    lalu `composer install` dan `php artisan key:generate`. Untuk server tetap, pakai Apache/XAMPP
