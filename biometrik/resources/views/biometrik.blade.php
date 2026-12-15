@@ -160,6 +160,18 @@
         .badge-test { margin-right: auto; padding: 8px 14px; border-radius: 10px; background: #fff3cd; border: 1px solid var(--amber); color: #6b4e00; font-weight: 600; font-size: .9rem; }
         .badge-test[hidden] { display: none; }
         .err-code { display: block; margin-top: 6px; font-size: .85rem; opacity: .8; }
+        .rightcol { display: grid; gap: 22px; align-content: start; min-width: 0; }
+        .umum {
+            display: grid; grid-template-columns: 52px 1fr; gap: 18px; align-items: center; text-align: left;
+            width: 100%; padding: 16px 24px; border-radius: 20px; cursor: pointer;
+            border: 2px solid var(--teal-soft); background: var(--paper); color: var(--ink);
+        }
+        .umum[hidden] { display: none; }
+        .umum svg { width: 48px; height: 48px; color: var(--teal-soft); }
+        .umum strong { display: block; font-family: var(--display); font-weight: 600; font-size: 1.25rem; }
+        .umum small { font-size: .92rem; color: var(--muted); }
+        .umum:hover:not(:disabled) { background: #f3f9fb; }
+        .umum:disabled { opacity: .4; cursor: not-allowed; }
         #donebtn {
             display: none; margin-top: 14px; width: 100%; height: 64px; border-radius: 16px; cursor: pointer;
             border: 2px solid var(--ok); background: var(--ok); color: #fff; font-weight: 700; font-size: 1.2rem;
@@ -260,6 +272,7 @@
                 </div>
             </section>
 
+            <div class="rightcol">
             <section class="panel" aria-labelledby="h-metode">
                 <h2 id="h-metode" data-t="h_metode">Cara verifikasi</h2>
                 <p class="hint" data-t="hint_metode">Pilih satu setelah nomor lengkap.</p>
@@ -293,7 +306,15 @@
                 <button type="button" id="sep" data-t="sep">Lanjut ke pendaftaran</button>
                 <button type="button" id="again" data-t="again">Pasien berikutnya</button>
             </section>
+            <button type="button" class="umum" id="umum" hidden>
+                <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="24" cy="16" r="7"/><path d="M10 40c0-8 6-13 14-13s14 5 14 13"/>
+                </svg>
+                <span><strong data-t="umum_t">Pasien umum atau asuransi</strong><small data-t="umum_d">Tanpa nomor BPJS. Langsung ke pendaftaran.</small></span>
+            </button>
+            </div>
         </div>
+
 
         <div class="staff">
             <span class="lbl" data-t="staff">Petugas:</span>
@@ -342,9 +363,10 @@
             staff: 'Petugas:', a_stop_frista: 'Tutup Frista', a_stop_finger: 'Tutup Fingerprint',
             a_frista: 'Verifikasi wajah', a_finger: 'Verifikasi sidik jari',
             code: 'Kode',
-            done_btn: 'Saya sudah selesai',
-            after_start_manual: 'Setelah siap, ikuti petunjuk verifikasi di layar. Tekan "Saya sudah selesai" setelah verifikasi selesai.',
-            ready_manual: 'Siap. Lakukan verifikasi sekarang, lalu tekan "Saya sudah selesai".',
+            done_btn: 'Lanjut ke pendaftaran',
+            after_start_manual: 'Setelah siap, ikuti petunjuk verifikasi di layar. Tekan "Lanjut ke pendaftaran" setelah verifikasi selesai.',
+            ready_manual: 'Siap. Lakukan verifikasi sekarang, lalu tekan "Lanjut ke pendaftaran".',
+            umum_t: 'Pasien umum atau asuransi', umum_d: 'Tanpa nomor BPJS. Langsung ke pendaftaran.',
             frame_title: 'Pendaftaran Mandiri', frame_done: 'Selesai',
             frame_left: 'Sisa waktu {m}:{s}',
             frame_warn: 'Sesi berakhir dalam {n} detik. Tekan Selesai bila sudah selesai.',
@@ -396,9 +418,10 @@
             staff: 'Staff:', a_stop_frista: 'Close Frista', a_stop_finger: 'Close Fingerprint',
             a_frista: 'Face verification', a_finger: 'Fingerprint verification',
             code: 'Code',
-            done_btn: 'I have finished',
-            after_start_manual: 'When it is ready, follow the on-screen instructions. Press "I have finished" when verification is done.',
-            ready_manual: 'Ready. Please verify now, then press "I have finished".',
+            done_btn: 'Continue to registration',
+            after_start_manual: 'When it is ready, follow the on-screen instructions. Press "Continue to registration" when verification is done.',
+            ready_manual: 'Ready. Please verify now, then press "Continue to registration".',
+            umum_t: 'Private or insurance patient', umum_d: 'No BPJS number needed. Go straight to registration.',
             frame_title: 'Self Registration', frame_done: 'Done',
             frame_left: 'Time left {m}:{s}',
             frame_warn: 'The session ends in {n} seconds. Press Done when you have finished.',
@@ -437,6 +460,7 @@
     const againEl = document.getElementById('again');
     const sepEl = document.getElementById('sep');
     const doneBtn = document.getElementById('donebtn');
+    const umumBtn = document.getElementById('umum');
     const MANUAL = CFG.verifyMode !== 'vclaim';
     const idleEl = document.getElementById('idlebar');
     const countEl = document.getElementById('count');
@@ -516,6 +540,7 @@
         stopBtns.forEach(b => b.disabled = busy);
         doneBtn.style.display = (MANUAL && phase === 'verify') ? 'block' : 'none';
         doneBtn.disabled = !!loader || busy;           // aktif setelah aplikasi siap
+        umumBtn.disabled = locked;
 
         let active = 1;
         if (phase === 'verify') active = 3;
@@ -740,7 +765,16 @@
         const key = currentStop;
         stopWatch(); stopLoading();
         if (key) await fetch(BIO + actions[key].path).catch(() => {});
-        finishOk();
+        if (CFG.sepUrl) goSep(); else finishOk();     // satu kali tekan: langsung ke pendaftaran
+    });
+
+    // Pasien umum/asuransi: tanpa nomor BPJS dan tanpa verifikasi, langsung ke web pendaftaran.
+    if (CFG.umumUrl) umumBtn.hidden = false;
+    umumBtn.addEventListener('click', () => {
+        if (umumBtn.disabled) return;
+        lastNoka = '';
+        const url = CFG.umumUrl.split('{noka}').join('');
+        if (CFG.sepMode === 'redirect') location.href = url; else openFrame(url);
     });
     function startWatch(noka, stopKey) {
         stopWatch();

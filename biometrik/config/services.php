@@ -41,6 +41,7 @@ return [
         'sep_auto_seconds' => (int) env('ANJUNGAN_SEP_AUTO_SECONDS', 5),  // 0 = hanya tombol, tanpa otomatis
         // manual = pasien menekan "Saya sudah selesai" | vclaim = otomatis lewat pengecekan vClaim (butuh kredensial)
         'verify_mode'      => env('ANJUNGAN_VERIFY_MODE', 'manual'),
+        'umum_url'         => env('ANJUNGAN_UMUM_URL', ''),               // tombol pasien umum/asuransi; kosong = pakai ANJUNGAN_SEP_URL
         'sep_mode'         => env('ANJUNGAN_SEP_MODE', 'embed'),          // embed = tampil di dalam halaman | redirect = pindah halaman
         'sep_max_seconds'  => (int) env('ANJUNGAN_SEP_MAX_SECONDS', 600), // batas waktu mode embed, lalu kembali ke awal
         'lang'             => env('ANJUNGAN_LANG', 'id'),                 // id | en

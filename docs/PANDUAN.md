@@ -85,12 +85,13 @@ php artisan migrate --force
 | `VCLAIM_FAKE` | `true` = mode uji tanpa BPJS (dianggap valid setelah 3 kali cek). **Ubah ke `false` untuk sungguhan** |
 | `VCLAIM_FINGERPRINT_PATH` | Path pengecekan validasi biometrik. Cocokkan dengan dokumentasi vClaim Anda |
 | `AUTOBIOMETRIK_URL` | Biasanya tidak perlu diubah (`http://127.0.0.1:5000`) |
-| `ANJUNGAN_VERIFY_MODE` | `manual` (bawaan) = pasien menekan **Saya sudah selesai** setelah verifikasi, tanpa vClaim dan tanpa kredensial BPJS. `vclaim` = otomatis lewat pengecekan vClaim (butuh `VCLAIM_*`) |
+| `ANJUNGAN_VERIFY_MODE` | `manual` (bawaan) = pasien menekan **Lanjut ke pendaftaran** setelah verifikasi, tanpa vClaim dan tanpa kredensial BPJS. `vclaim` = otomatis lewat pengecekan vClaim (butuh `VCLAIM_*`) |
 | `ANJUNGAN_LANG` | Bahasa awal layar: `id` atau `en` |
 | `ANJUNGAN_IDLE_SECONDS` | Layar kembali ke awal bila tidak disentuh sekian detik (bawaan 60; `0` = nonaktif) |
 | `ANJUNGAN_DONE_SECONDS` | Jeda sebelum layar kembali ke awal setelah verifikasi berhasil (bawaan 20) |
 | `ANJUNGAN_SEP_URL` | Alamat sistem pendaftaran/SEP tujuan setelah berhasil. `{noka}` diganti nomor peserta, mis. `http://server-rs/sep?noka={noka}`. Kosong = tampil pesan "lanjut ke loket" |
 | `ANJUNGAN_SEP_AUTO_SECONDS` | Hitung mundur sebelum dialihkan otomatis (bawaan 5; `0` = hanya tombol) |
+| `ANJUNGAN_UMUM_URL` | Alamat untuk tombol **Pasien umum atau asuransi**. Kosong = sama dengan `ANJUNGAN_SEP_URL`. Tombol hanya tampil bila salah satu terisi |
 | `ANJUNGAN_SEP_MODE` | `embed` (bawaan) = web tujuan tampil **di dalam** halaman anjungan, dengan tombol **Selesai** dan batas waktu; `redirect` = pindah halaman |
 | `ANJUNGAN_SEP_MAX_SECONDS` | Batas waktu mode `embed`, lalu layar kembali ke awal (bawaan 600 = 10 menit) |
 
@@ -219,7 +220,7 @@ jendela aplikasi dan mencari teks hasil (mis. kotak pesan "berhasil"). Pola teks
 
 Pola dicari (tanpa peduli huruf besar/kecil) pada judul dan teks jendela yang **baru muncul** setelah aplikasi
 siap. Teks yang sudah ada sebelumnya diabaikan. Bila tidak ada pola yang cocok, tombol
-**Saya sudah selesai** tetap bisa dipakai.
+**Lanjut ke pendaftaran** tetap bisa dipakai.
 
 **Cara menemukan pola yang tepat (sekali saja):**
 1. Di `config.json` set `"learn": true`, lalu jalankan ulang program.
@@ -232,7 +233,7 @@ Catatan:
 - Log `[belajar]` bisa memuat **nama atau data pasien** bila tampil di jendela. Jangan dibagikan tanpa disamarkan.
 - Yang bisa dibaca hanya judul jendela dan teks kontrol Windows standar (termasuk kotak pesan). Teks yang
   digambar sendiri oleh aplikasi (misalnya label di Frista atau layar aplikasi sidik jari) mungkin tidak terbaca.
-  Bila begitu, pakai tombol **Saya sudah selesai** atau API BPJS.
+  Bila begitu, pakai tombol **Lanjut ke pendaftaran** atau API BPJS.
 - Setelah terdeteksi, halaman menunggu 2 detik agar pasien sempat melihat hasil, lalu menutup aplikasi.
 - Isi jendela saat ini bisa dilihat di `http://127.0.0.1:5000/jendela?app=frista` (atau `finger`).
 
@@ -244,6 +245,8 @@ Catatan:
   halaman terbuka di tahap memasukkan nomor, pindai kartu dan nomor 13 digit terisi sendiri. Bila QR berisi
   teks lain, nomor 13 digit diambil dari dalamnya. Pemindai kamera di browser tidak dipakai karena
   browser hanya mengizinkan kamera pada alamat HTTPS atau localhost.
+- **Pasien umum atau asuransi.** Tombol di bawah panel verifikasi langsung membuka web pendaftaran tanpa nomor
+  BPJS dan tanpa verifikasi. Tombol **Selesai** atau batas waktu mengembalikan layar ke awal.
 - **Dua bahasa.** Tombol **ID / EN** di kanan atas. Bahasa kembali ke bawaan untuk pasien berikutnya.
 - **Pesan error untuk pasien.** Pesannya sederhana dan diakhiri kode (E01 dan seterusnya). Rincian teknis
   hanya ada di konsol browser (F12) untuk petugas. Daftar kode ada di bagian pemecahan masalah.
@@ -271,7 +274,7 @@ Catatan:
 
 ![Langkah 3: verifikasi berhasil](screenshots/3-berhasil.jpg)
 
-5. Setelah selesai, pasien menekan **Saya sudah selesai** (mode `manual`; pada mode `vclaim` ini otomatis
+5. Setelah selesai, pasien menekan **Lanjut ke pendaftaran** (mode `manual`; pada mode `vclaim` ini otomatis
    begitu vClaim membenarkan). Aplikasi verifikasi **ditutup**, layar menampilkan "Verifikasi selesai", lalu
    pasien lanjut ke pendaftaran atau tekan **Pasien berikutnya** untuk mengosongkan layar.
 
