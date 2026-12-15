@@ -79,11 +79,13 @@ php artisan migrate --force
 |---|---|
 | `APP_URL` | Alamat server, mis. `http://192.168.12.180:8000` |
 | `APP_ENV`, `APP_DEBUG` | `production` dan `false` untuk pemakaian sungguhan |
+| `VCLAIM_*` (lima baris di bawah) | **Hanya dipakai bila `ANJUNGAN_VERIFY_MODE=vclaim`.** Pada mode `manual` boleh dikosongkan |
 | `VCLAIM_BASE_URL` | Alamat API vClaim (dev atau produksi) |
 | `VCLAIM_CONS_ID`, `VCLAIM_SECRET`, `VCLAIM_USER_KEY` | Kredensial vClaim dari BPJS |
 | `VCLAIM_FAKE` | `true` = mode uji tanpa BPJS (dianggap valid setelah 3 kali cek). **Ubah ke `false` untuk sungguhan** |
 | `VCLAIM_FINGERPRINT_PATH` | Path pengecekan validasi biometrik. Cocokkan dengan dokumentasi vClaim Anda |
 | `AUTOBIOMETRIK_URL` | Biasanya tidak perlu diubah (`http://127.0.0.1:5000`) |
+| `ANJUNGAN_VERIFY_MODE` | `manual` (bawaan) = pasien menekan **Saya sudah selesai** setelah verifikasi, tanpa vClaim dan tanpa kredensial BPJS. `vclaim` = otomatis lewat pengecekan vClaim (butuh `VCLAIM_*`) |
 | `ANJUNGAN_LANG` | Bahasa awal layar: `id` atau `en` |
 | `ANJUNGAN_IDLE_SECONDS` | Layar kembali ke awal bila tidak disentuh sekian detik (bawaan 60; `0` = nonaktif) |
 | `ANJUNGAN_DONE_SECONDS` | Jeda sebelum layar kembali ke awal setelah verifikasi berhasil (bawaan 20) |
@@ -236,8 +238,9 @@ Buka halaman anjungan di komputer itu, isi satu nomor BPJS, lalu pilih cara veri
 
 ![Langkah 3: verifikasi berhasil](screenshots/3-berhasil.jpg)
 
-5. Setelah verifikasi sah menurut vClaim, aplikasi **ditutup otomatis** dan layar menampilkan
-   "Verifikasi berhasil". Tekan **Pasien berikutnya** untuk mengosongkan layar.
+5. Setelah selesai, pasien menekan **Saya sudah selesai** (mode `manual`; pada mode `vclaim` ini otomatis
+   begitu vClaim membenarkan). Aplikasi verifikasi **ditutup**, layar menampilkan "Verifikasi selesai", lalu
+   pasien lanjut ke pendaftaran atau tekan **Pasien berikutnya** untuk mengosongkan layar.
 
 **Petugas:** tombol *Tutup Frista* dan *Tutup Fingerprint* di bagian bawah menutup aplikasi secara manual
 bila perlu. Bila verifikasi tidak selesai dalam 3 menit, penantian berhenti dan aplikasi tidak ditutup sendiri.

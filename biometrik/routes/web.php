@@ -17,6 +17,7 @@ Route::get('/biometrik', function () {
             'done'    => max(0, (int) config('services.anjungan.done_seconds')),
             'sepUrl'  => (string) config('services.anjungan.sep_url'),
             'sepAuto' => max(0, (int) config('services.anjungan.sep_auto_seconds')),
+            'verifyMode' => config('services.anjungan.verify_mode') === 'vclaim' ? 'vclaim' : 'manual',
             'sepMode' => config('services.anjungan.sep_mode') === 'redirect' ? 'redirect' : 'embed',
             'sepMax'  => max(30, (int) config('services.anjungan.sep_max_seconds')),
             'lang'    => config('services.anjungan.lang') === 'en' ? 'en' : 'id',

@@ -160,6 +160,12 @@
         .badge-test { margin-right: auto; padding: 8px 14px; border-radius: 10px; background: #fff3cd; border: 1px solid var(--amber); color: #6b4e00; font-weight: 600; font-size: .9rem; }
         .badge-test[hidden] { display: none; }
         .err-code { display: block; margin-top: 6px; font-size: .85rem; opacity: .8; }
+        #donebtn {
+            display: none; margin-top: 14px; width: 100%; height: 64px; border-radius: 16px; cursor: pointer;
+            border: 2px solid var(--ok); background: var(--ok); color: #fff; font-weight: 700; font-size: 1.2rem;
+        }
+        #donebtn:hover:not(:disabled) { filter: brightness(1.08); }
+        #donebtn:disabled { opacity: .45; cursor: not-allowed; }
         #sep {
             display: none; margin-top: 14px; width: 100%; height: 60px; border-radius: 16px; cursor: pointer;
             border: 2px solid var(--ink); background: var(--ink); color: #fff; font-weight: 600; font-size: 1.1rem;
@@ -283,6 +289,7 @@
                 </div>
 
                 <div id="status" role="status" aria-live="polite"></div>
+                <button type="button" id="donebtn" data-t="done_btn">Saya sudah selesai</button>
                 <button type="button" id="sep" data-t="sep">Lanjut ke pendaftaran</button>
                 <button type="button" id="again" data-t="again">Pasien berikutnya</button>
             </section>
@@ -335,6 +342,9 @@
             staff: 'Petugas:', a_stop_frista: 'Tutup Frista', a_stop_finger: 'Tutup Fingerprint',
             a_frista: 'Verifikasi wajah', a_finger: 'Verifikasi sidik jari',
             code: 'Kode',
+            done_btn: 'Saya sudah selesai',
+            after_start_manual: 'Setelah siap, ikuti petunjuk verifikasi di layar. Tekan "Saya sudah selesai" setelah verifikasi selesai.',
+            ready_manual: 'Siap. Lakukan verifikasi sekarang, lalu tekan "Saya sudah selesai".',
             frame_title: 'Pendaftaran Mandiri', frame_done: 'Selesai',
             frame_left: 'Sisa waktu {m}:{s}',
             frame_warn: 'Sesi berakhir dalam {n} detik. Tekan Selesai bila sudah selesai.',
@@ -345,9 +355,9 @@
             after_start: 'Setelah siap, ikuti petunjuk verifikasi di layar. Aplikasi ditutup otomatis setelah verifikasi berhasil.',
             ready: 'Siap. Silakan lakukan verifikasi sekarang. Aplikasi ditutup otomatis setelah verifikasi berhasil.',
             scanned: 'Kartu terbaca. Pilih cara verifikasi.',
-            ok_loket: 'Verifikasi berhasil. Aplikasi sudah ditutup otomatis. Silakan lanjut ke loket pendaftaran.',
-            ok_sep: 'Verifikasi berhasil. Anda akan diarahkan ke pendaftaran dalam {n} detik.',
-            ok_sep_manual: 'Verifikasi berhasil. Tekan tombol di bawah untuk lanjut ke pendaftaran.',
+            ok_loket: 'Verifikasi selesai. Aplikasi sudah ditutup otomatis. Silakan lanjut ke loket pendaftaran.',
+            ok_sep: 'Verifikasi selesai. Anda akan diarahkan ke pendaftaran dalam {n} detik.',
+            ok_sep_manual: 'Verifikasi selesai. Tekan tombol di bawah untuk lanjut ke pendaftaran.',
             stop_done: '{label}: aplikasi sudah ditutup.',
             stop_none: '{label}: aplikasi sudah tertutup atau tidak sedang berjalan.',
             idle_warn: 'Layar akan kembali ke awal dalam {n} detik. Sentuh layar untuk melanjutkan.',
@@ -386,6 +396,9 @@
             staff: 'Staff:', a_stop_frista: 'Close Frista', a_stop_finger: 'Close Fingerprint',
             a_frista: 'Face verification', a_finger: 'Fingerprint verification',
             code: 'Code',
+            done_btn: 'I have finished',
+            after_start_manual: 'When it is ready, follow the on-screen instructions. Press "I have finished" when verification is done.',
+            ready_manual: 'Ready. Please verify now, then press "I have finished".',
             frame_title: 'Self Registration', frame_done: 'Done',
             frame_left: 'Time left {m}:{s}',
             frame_warn: 'The session ends in {n} seconds. Press Done when you have finished.',
@@ -396,9 +409,9 @@
             after_start: 'When it is ready, follow the on-screen instructions. The app closes automatically after successful verification.',
             ready: 'Ready. Please verify now. The app closes automatically after successful verification.',
             scanned: 'Card scanned. Choose a verification method.',
-            ok_loket: 'Verification successful. The app was closed automatically. Please continue to the registration counter.',
-            ok_sep: 'Verification successful. You will be taken to registration in {n} seconds.',
-            ok_sep_manual: 'Verification successful. Press the button below to continue to registration.',
+            ok_loket: 'Verification complete. The app was closed automatically. Please continue to the registration counter.',
+            ok_sep: 'Verification complete. You will be taken to registration in {n} seconds.',
+            ok_sep_manual: 'Verification complete. Press the button below to continue to registration.',
             stop_done: '{label}: the app was closed.',
             stop_none: '{label}: the app is already closed or not running.',
             idle_warn: 'The screen will return to the start in {n} seconds. Touch the screen to continue.',
@@ -423,6 +436,8 @@
     const statusEl = document.getElementById('status');
     const againEl = document.getElementById('again');
     const sepEl = document.getElementById('sep');
+    const doneBtn = document.getElementById('donebtn');
+    const MANUAL = CFG.verifyMode !== 'vclaim';
     const idleEl = document.getElementById('idlebar');
     const countEl = document.getElementById('count');
     const countN = document.getElementById('count-n');
@@ -446,6 +461,7 @@
 
     let phase = 'input';                             // input | verify | done
     let busy = false, loader = null, watcher = null, lastNoka = '';
+    let currentStop = null, manualTimer = null;
     let lastAct = Date.now();
     const touch = () => { lastAct = Date.now(); };
 
@@ -498,6 +514,8 @@
         keyBtns.forEach(k => k.disabled = locked);
         openBtns.forEach(b => b.disabled = !valid() || locked);
         stopBtns.forEach(b => b.disabled = busy);
+        doneBtn.style.display = (MANUAL && phase === 'verify') ? 'block' : 'none';
+        doneBtn.disabled = !!loader || busy;           // aktif setelah aplikasi siap
 
         let active = 1;
         if (phase === 'verify') active = 3;
@@ -582,7 +600,7 @@
                 else if (d.state === 'logging_in') stateKey = 'st_login';
                 else if (d.state === 'ready') {
                     stopReadyPoll(); stopLoading();
-                    show('ready', 'ok');
+                    show(MANUAL ? 'ready_manual' : 'ready', 'ok');
                 } else if (d.state === 'error') {
                     stopReadyPoll(); stopWatch(); stopLoading();
                     phase = 'input'; refresh();
@@ -676,7 +694,30 @@
     sepEl.addEventListener('click', goSep);
 
     // ---------------------------------------------------------------- Auto-close: cek vClaim via Laravel
-    function stopWatch() { if (watcher) { clearInterval(watcher.timer); watcher = null; } }
+    function stopWatch() {
+        if (watcher) { clearInterval(watcher.timer); watcher = null; }
+        if (manualTimer) { clearTimeout(manualTimer); manualTimer = null; }
+    }
+
+    // Mode manual: pasien menekan "Saya sudah selesai". Bila tidak ditekan dalam 3 menit, aplikasi ditutup dan layar kembali.
+    function startManual(stopKey) {
+        stopWatch();
+        currentStop = stopKey;
+        manualTimer = setTimeout(async () => {
+            manualTimer = null;
+            stopLoading();
+            await fetch(BIO + actions[stopKey].path).catch(() => {});
+            phase = 'input'; refresh();
+            fail('E06');
+        }, MAX_MS);
+    }
+    doneBtn.addEventListener('click', async () => {
+        if (doneBtn.disabled) return;
+        const key = currentStop;
+        stopWatch(); stopLoading();
+        if (key) await fetch(BIO + actions[key].path).catch(() => {});
+        finishOk();
+    });
     function startWatch(noka, stopKey) {
         stopWatch();
         const started = Date.now();
@@ -750,10 +791,11 @@
             if (res.ok) {
                 if (nokaValue) {
                     phase = 'verify';
-                    startWatch(nokaValue, key === 'frista' ? 'stop-frista' : 'stop-finger');
+                    const stopKey = key === 'frista' ? 'stop-frista' : 'stop-finger';
+                    if (MANUAL) startManual(stopKey); else startWatch(nokaValue, stopKey);
                     startLoading(a.labelKey, EST_SEC[key]);
                     pollReady();
-                    show('after_start', 'info');
+                    show(MANUAL ? 'after_start_manual' : 'after_start', 'info');
                 } else {
                     show('stop_done', 'ok', { label: t(a.labelKey) });
                 }
@@ -799,7 +841,7 @@
         if (left <= 10) showIdle(left); else hideIdle();
     }, 1000);
 
-    document.getElementById('badge-test').hidden = !CFG.fake;
+    document.getElementById('badge-test').hidden = !(CFG.fake && !MANUAL);
     applyLang();
 })();
 </script>
