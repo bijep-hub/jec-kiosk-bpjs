@@ -1,0 +1,19 @@
+{
+    "frista_path": "C:\\autobiometric\\frista\\frista.exe",
+    "finger_path": "C:\\Program Files (x86)\\BPJS Kesehatan\\Aplikasi Sidik Jari BPJS Kesehatan\\After.exe",
+    "username": "",
+    "password": "",
+    "host": "127.0.0.1",
+    "port": 5000,
+    "allowed_origins": [],
+    "frista_login_title": "Login Frista",
+    "frista_main_title": "Frista (Face Recognition BPJS Kesehatan)",
+    "finger_title": "Aplikasi Registrasi Sidik Jari",
+    "frista_noka_control": "TkChild2",
+    "timeout_sec": 30,
+    "key_delay_sec": 0.15,
+    "finger_login_wait_sec": 3,
+    "finger_send_noka": true,
+    "block_input": true,
+    "dry_run": false
+}

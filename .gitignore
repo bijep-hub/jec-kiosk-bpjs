@@ -1,0 +1,21 @@
+# Rahasia dan hasil build tidak ikut diunggah
+.env
+.env.*
+!.env.example
+config.json
+!config.example.json
+*.log
+*.sqlite
+*.sqlite3
+vendor/
+node_modules/
+.venv/
+build/
+dist/
+*.spec
+__pycache__/
+*.bak*
+storage/logs/*
+.idea/
+.vscode/
+Thumbs.db
