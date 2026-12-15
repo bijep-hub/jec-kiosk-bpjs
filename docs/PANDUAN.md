@@ -102,7 +102,11 @@ Buka `http://127.0.0.1:8000/biometrik`. Halaman anjungan harus tampil.
 
 Ulangi untuk setiap komputer anjungan.
 
-### B1. Bangun programnya
+### B1. Ambil atau bangun programnya
+
+**Cara cepat:** program siap pakai ada di `jec-biometrik\rilis\jec-biometrik.exe` (bersama `config.example.json`). Lewati ke B2 bila memakai ini, tetapi `pasang-autostart.bat` mengambil dari `dist\`, jadi salin dulu exe-nya ke `jec-biometrik\dist\`.
+
+**Atau bangun sendiri:**
 
 Cukup di satu komputer, lalu salin hasilnya ke komputer lain.
 

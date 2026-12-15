@@ -1,0 +1,14 @@
+JEC Biometrik v1.0.0 - program siap pakai (tanpa perlu build)
+
+Pasang:
+1. Salin jec-biometrik.exe ke komputer anjungan (mis. C:\JEC\biometrik).
+2. Salin config.example.json menjadi config.json di folder yang sama, lalu isi
+   frista_path, finger_path, username, password, dan allowed_origins.
+   (config.json berisi rahasia, jangan diunggah ke GitHub.)
+3. Agar jalan otomatis: jalankan ..\pasang-autostart.bat (Yes di UAC).
+
+Panduan lengkap: docs\PANDUAN.md
+Keaslian berkas: cocokkan hash dengan SHA256.txt
+  (PowerShell: Get-FileHash .\jec-biometrik.exe)
+Antivirus kadang menandai exe PyInstaller sebagai palsu-positif; build ulang dari
+sumber dengan build.bat bila ragu.
