@@ -164,14 +164,16 @@
         .umum {
             display: grid; grid-template-columns: 52px 1fr; gap: 18px; align-items: center; text-align: left;
             width: 100%; padding: 16px 24px; border-radius: 20px; cursor: pointer;
-            border: 2px solid var(--teal-soft); background: var(--paper); color: var(--ink);
+            border: 2px solid #d99a00; background: var(--amber); color: var(--ink);
+            box-shadow: 0 6px 18px rgba(244,180,0,.35);
         }
         .umum[hidden] { display: none; }
-        .umum svg { width: 48px; height: 48px; color: var(--teal-soft); }
+        .umum svg { width: 48px; height: 48px; color: var(--ink); }
         .umum strong { display: block; font-family: var(--display); font-weight: 600; font-size: 1.25rem; }
-        .umum small { font-size: .92rem; color: var(--muted); }
-        .umum:hover:not(:disabled) { background: #f3f9fb; }
-        .umum:disabled { opacity: .4; cursor: not-allowed; }
+        .umum small { font-size: .92rem; color: #4a3800; }
+        .umum:hover:not(:disabled) { background: #ffc61a; }
+        .umum:active:not(:disabled) { transform: scale(.985); }
+        .umum:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
         #donebtn {
             display: none; margin-top: 14px; width: 100%; height: 64px; border-radius: 16px; cursor: pointer;
             border: 2px solid var(--ok); background: var(--ok); color: #fff; font-weight: 700; font-size: 1.2rem;
