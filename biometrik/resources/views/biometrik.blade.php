@@ -6,7 +6,7 @@
     <title>Anjungan Pendaftaran Mandiri JEC Eye Hospital and Clinics</title>
     <style>
         :root {
-            --jec-navy: #004870;                         /* biru tua pada logo JEC */
+            --jec-navy: #064d77;                         /* biru huruf "JEC" pada logo (diukur dari logo) */
             --jec-blue: #2080c8;                         /* biru muda pada logo JEC */
             --ink: #0c2d3a;
             --teal: #12475a;
@@ -166,15 +166,15 @@
         .umum {
             display: grid; grid-template-columns: 52px 1fr; gap: 18px; align-items: center; text-align: left;
             width: 100%; padding: 16px 24px; border-radius: 20px; cursor: pointer;
-            border: 2px solid var(--jec-navy); background: var(--jec-blue); color: #fff;
-            box-shadow: 0 6px 18px rgba(32,128,200,.35);
+            border: 2px solid #043a5a; background: var(--jec-navy); color: #fff;
+            box-shadow: 0 6px 18px rgba(6,77,119,.35);
         }
         .umum[hidden] { display: none; }
         .umum svg { width: 48px; height: 48px; color: #fff; }
         .umum > span { display: grid; gap: 2px; }
         .umum strong { display: block; font-family: var(--display); font-weight: 800; font-size: 1.35rem; line-height: 1.2; letter-spacing: .01em; }
         .umum small { font-size: .95rem; font-weight: 600; line-height: 1.3; color: rgba(255,255,255,.95); }
-        .umum:hover:not(:disabled) { background: #1a72b5; }
+        .umum:hover:not(:disabled) { background: #0a5f94; }
         .umum:active:not(:disabled) { transform: scale(.985); }
         .umum:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
         #donebtn {
