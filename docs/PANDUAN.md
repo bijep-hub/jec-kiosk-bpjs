@@ -139,7 +139,7 @@ Ulangi untuk setiap komputer anjungan.
 
 ### B1. Ambil atau bangun programnya
 
-**Cara cepat:** program siap pakai ada di `jec-biometrik\rilis\jec-biometrik.exe` (bersama `config.example.json`). Lewati ke B2 bila memakai ini, tetapi `pasang-autostart.bat` mengambil dari `dist\`, jadi salin dulu exe-nya ke `jec-biometrik\dist\`.
+**Cara cepat:** program siap pakai ada di `jec-biometrik\rilis\jec-biometrik.exe` (bersama `config.example.json`). Lewati ke B2 bila memakai ini: `pasang-autostart.bat` otomatis memakai exe di `rilis\`, tidak perlu menyalin apa pun.
 
 **Atau bangun sendiri:**
 
@@ -155,8 +155,14 @@ Hasilnya: `dist\jec-biometrik.exe` dan `dist\config.json` (kosong).
 ### B2. Pasang otomatis
 
 Klik dua kali `jec-biometrik\pasang-autostart.bat`, lalu pilih Yes di UAC. Skrip ini:
-- menyalin program ke `C:\JEC\biometrik`,
-- mendaftarkan tugas "JEC Biometrik" agar jalan otomatis saat login Windows (dengan hak administrator).
+- mengambil pembaruan terbaru dari GitHub (`git pull`; bila gagal atau tanpa internet, dipakai file yang ada),
+- memakai `rilis\jec-biometrik.exe` dan memeriksa hash SHA256-nya (berhenti bila tidak cocok),
+- menghentikan versi yang sedang berjalan, lalu menyalin program ke `C:\JEC\biometrik`,
+- mendaftarkan tugas "JEC Biometrik" agar jalan otomatis saat login Windows (dengan hak administrator),
+- menjalankan program dan menampilkan versi lama dan baru, mis. `Versi: v1.5.1 -> v1.5.2`.
+
+Untuk memperbarui, cukup klik dua kali `pasang-autostart.bat` lagi; `config.json` Anda tidak ditimpa.
+`pasang-autostart.ps1 -Coba` hanya memeriksa pembaruan dan file tanpa memasang.
 
 ### B3. Isi `C:\JEC\biometrik\config.json`
 
@@ -344,8 +350,8 @@ bila perlu. Bila verifikasi tidak selesai dalam 3 menit, penantian berhenti dan 
 ## Memperbarui
 
 - **Web:** `git pull`, lalu `composer install` dan `php artisan migrate --force` di `biometrik`.
-- **Program Windows:** `git pull`, jalankan `build.bat`, lalu `pasang-autostart.bat` lagi.
-  `config.json` yang sudah ada tidak ditimpa.
+- **Program Windows:** klik dua kali `pasang-autostart.bat` (sudah mengambil `git pull` dan memakai exe di `rilis\`).
+  `config.json` yang sudah ada tidak ditimpa. `build.bat` hanya perlu bila Anda mengubah kode.
 
 ## Menghapus
 
