@@ -1,5 +1,7 @@
 # Anjungan Pendaftaran Mandiri JEC Eye Hospital and Clinics
 
+> **Mau memasang di komputer lain, tanpa akun GitHub?** Buka repositori paket pasang: **[github.com/bijep-hub/jec-kiosk-pasang](https://github.com/bijep-hub/jec-kiosk-pasang)**. Cukup unduh satu ZIP lalu klik dua kali `PASANG.bat`.
+
 Anjungan pendaftaran mandiri dengan verifikasi biometrik BPJS Kesehatan
 (verifikasi wajah lewat Frista, dan sidik jari lewat Aplikasi Sidik Jari BPJS).
 
