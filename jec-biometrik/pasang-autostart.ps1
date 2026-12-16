@@ -4,8 +4,9 @@
 #   2. Mendaftarkan tugas "JEC Biometrik" di Task Scheduler (hak administrator, saat login).
 # Jalankan lewat pasang-autostart.bat (klik dua kali). Aman dijalankan ulang untuk memperbarui:
 # config.json yang sudah ada tidak ditimpa.
-#   -Coba  hanya mengambil pembaruan dan memeriksa file, tanpa memasang apa pun.
-param([string]$Target = "C:\JEC\biometrik", [switch]$SudahUpdate, [switch]$Coba)
+#   -Coba   hanya mengambil pembaruan dan memeriksa file, tanpa memasang apa pun.
+#   -Senyap tidak menunggu Enter di akhir (dipakai oleh PASANG.ps1).
+param([string]$Target = "C:\JEC\biometrik", [switch]$SudahUpdate, [switch]$Coba, [switch]$Senyap)
 
 $ErrorActionPreference = "Stop"
 $TaskName = "JEC Biometrik"
@@ -152,4 +153,4 @@ catch {
     Write-Host "GAGAL: $($_.Exception.Message)" -ForegroundColor Red
 }
 Write-Host ""
-Read-Host "Tekan Enter untuk menutup"
+if (-not $Senyap) { Read-Host "Tekan Enter untuk menutup" }

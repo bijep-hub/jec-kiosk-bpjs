@@ -34,24 +34,100 @@ Tombol di halaman memanggil `127.0.0.1:5000` milik komputer yang membuka halaman
 
 ## Pasang sendiri di komputer lain (untuk pemula)
 
-Panduan ini untuk **satu komputer** yang menjalankan semuanya: halaman anjungan, program verifikasi, Frista, dan
-aplikasi sidik jari. Ikuti urutannya dari atas. Setiap langkah ada cara memeriksa bahwa langkah itu berhasil.
-Kalau sudah paham, bagian server dan anjungan bisa dipisah ke beberapa komputer, lihat [`docs/PANDUAN.md`](docs/PANDUAN.md).
+Tidak perlu akun GitHub, tidak perlu Git, dan tidak perlu mengetik perintah. Anda cukup mengunduh **satu berkas ZIP**
+(sekitar 19 MB), mengekstraknya, lalu mengklik dua kali **`PASANG.bat`**. Pemasang menanyakan hal-hal sederhana dan
+mengerjakan sisanya.
 
-**Waktu yang dibutuhkan:** sekitar 30 menit, dan komputer harus tersambung internet.
+> **Dari mana berkas ZIP-nya?** Dari petugas IT JEC. Mintalah berkas **`JEC-Kiosk-Paket-x.y.z.zip`**
+> (dikirim lewat tautan unduhan, WhatsApp, atau flashdisk). Pengelola yang perlu membuatnya: lihat
+> [Untuk pengelola](#untuk-pengelola-membuat-dan-membagikan-paket).
+
+**Waktu:** sekitar 10 menit. Internet hanya dibutuhkan bila XAMPP belum terpasang (lihat Langkah 3).
 
 ### Langkah 0. Siapkan dulu
 
 | Yang dibutuhkan | Keterangan |
 |---|---|
-| Komputer Windows 10 atau 11 | Hak **Administrator** (akan muncul jendela "Yes/No", pilih **Yes**) |
-| Aplikasi **Frista** dan **Aplikasi Sidik Jari BPJS Kesehatan** | Sudah terpasang, kamera dan alat sidik jari berfungsi, dan **bisa login sendiri secara manual** |
+| Komputer Windows 10 atau 11 | Akun Windows yang bisa memberi izin **Administrator** (akan muncul jendela "Yes/No", pilih **Yes**) |
+| Aplikasi **Frista** dan **Aplikasi Sidik Jari BPJS Kesehatan** | Sudah terpasang, kamera dan alat sidik jari berfungsi. Keduanya **tidak ikut di paket ini**, pasang dari BPJS seperti biasa |
 | Username dan password BPJS | Yang dipakai untuk login di kedua aplikasi itu |
-| Akun GitHub yang sudah diberi akses ke repositori ini | Repositori ini **privat**. Minta pemiliknya menambahkan akun Anda (Settings, Collaborators) |
 
 > Coba dulu login manual ke Frista dan aplikasi sidik jari. Kalau itu belum bisa, anjungan juga tidak akan bisa.
 
-### Langkah 1. Pasang tiga program pendukung
+### Langkah 1. Ekstrak berkas ZIP
+
+1. Klik kanan berkas **`JEC-Kiosk-Paket-....zip`**, pilih **Extract All** (Ekstrak Semua), lalu tekan **Extract**.
+2. Folder hasilnya berisi `PASANG.bat`, `biometrik`, `jec-biometrik`, dan lain-lain. **Jangan menjalankan `PASANG.bat` dari dalam jendela ZIP** (sebelum diekstrak), nanti gagal.
+
+### Langkah 2. Klik dua kali `PASANG.bat`
+
+- Bila muncul peringatan biru **"Windows protected your PC"**: klik **More info**, lalu **Run anyway**.
+- Bila muncul jendela **Yes/No**: pilih **Yes** (pemasang perlu izin Administrator).
+
+Jendela hitam terbuka dan mulai bekerja. Biarkan, dan jawab pertanyaan yang muncul.
+
+### Langkah 3. Ikuti petunjuk di jendela pemasang
+
+Pemasang bekerja dalam enam tahap. Anda hanya perlu menjawab bila ditanya:
+
+| Tahap | Yang terjadi | Yang perlu Anda lakukan |
+|---|---|---|
+| 1. Menyalin program | Program disalin ke `C:\JEC-Kiosk` | Tidak ada |
+| 2. Memeriksa PHP | Memastikan mesin untuk halaman web ada | **Bila belum ada:** browser membuka situs XAMPP. Unduh dan pasang XAMPP (klik Next terus, lokasi `C:\xampp`, **tidak perlu** menyalakan Apache), lalu kembali ke jendela pemasang dan tekan **Enter** |
+| 3. Menyiapkan halaman web | Membuat pengaturan dan database | Tidak ada |
+| 4. Memasang program verifikasi | Program yang membuka Frista dan aplikasi sidik jari | Tidak ada |
+| 5. Mengisi akun | Mencari Frista dan aplikasi sidik jari otomatis | Bila tidak ketemu, pilih berkas `frista.exe` atau `After.exe` di jendela yang muncul. Lalu ketik **username** dan **password BPJS** (password tidak tampil saat diketik) |
+| 6. Menyalakan | Membuat ikon di desktop | Jawab **Y** untuk menyala otomatis saat komputer dihidupkan (disarankan) |
+
+Di akhir tertulis **SELESAI. Pemasangan berhasil.**
+
+> Password BPJS hanya disimpan di komputer ini, di `C:\JEC\biometrik\config.json`. Jangan dikirim ke orang lain.
+
+### Langkah 4. Pakai
+
+Klik dua kali ikon **Anjungan JEC (layar penuh)** di desktop. Browser terbuka layar penuh ke menu anjungan.
+Keluar dari layar penuh: tekan **Alt + F4**. Untuk mencoba dulu di jendela biasa, pakai ikon **Anjungan JEC (uji coba)**.
+
+### Langkah 5. Coba sekali
+
+1. Pilih **BPJS**, ketik 13 digit nomor kartu (atau 16 digit NIK).
+2. Pilih **Verifikasi wajah** atau **Verifikasi sidik jari**. Jangan sentuh layar, keyboard, dan mouse selama aplikasi
+   dibuka dan login otomatis (sekitar 10 detik).
+3. Lakukan verifikasi di aplikasi. Setelah berhasil, halaman otomatis pindah ke pendaftaran.
+
+### Kalau ada masalah
+
+| Yang terlihat | Penyebab dan cara mengatasi |
+|---|---|
+| Pemasang berhenti dengan tulisan **BERHENTI** | Baca alasannya di jendela itu, perbaiki, lalu klik dua kali `PASANG.bat` lagi. Aman diulang |
+| PHP "belum ditemukan" padahal XAMPP sudah dipasang | Pastikan XAMPP selesai dipasang dan versinya PHP 8.2 atau lebih baru, lalu tekan Enter lagi |
+| PHP tidak bisa dijalankan | Pasang [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe), lalu jalankan `PASANG.bat` lagi |
+| **E01** "Alat verifikasi belum siap" | Program verifikasi tidak berjalan. Jalankan `Start-ScheduledTask -TaskName "JEC Biometrik"` |
+| Aplikasi terbuka tetapi login ditolak | Periksa `username` dan `password` di `config.json`. Jangan dicoba berulang kali, akun bisa terkunci |
+| Aplikasi tidak terbuka sama sekali | Lokasi Frista atau aplikasi sidik jari salah. Jalankan `PASANG.bat` lagi, jawab **Y** pada "Ganti lokasi aplikasi dan akun?", lalu pilih berkas yang benar |
+| Nomor NIK terpotong 13 digit | Program verifikasi masih versi lama. Minta paket ZIP terbaru, lalu jalankan `PASANG.bat` lagi |
+| Keyboard dan mouse terkunci | Tunggu sebentar, terlepas otomatis. Bila tidak, tekan Ctrl + Alt + Del dan tutup `jec-biometrik` lewat Task Manager |
+
+Daftar lengkap kode kesalahan ada di [`docs/PANDUAN.md`](docs/PANDUAN.md).
+
+### Memperbarui ke versi baru
+
+Minta berkas ZIP versi terbaru dari petugas IT, ekstrak, lalu klik dua kali `PASANG.bat` lagi. Pengaturan (`.env`) dan akun
+(`config.json`) yang sudah ada tidak diubah, dan pemasang tidak menanyakan akun lagi kecuali Anda memilih menggantinya.
+
+### Untuk teknisi dan beberapa komputer
+
+- **[`docs/DOKUMEN-TEKNIS.md`](docs/DOKUMEN-TEKNIS.md)**: arsitektur, alur proses, API, dan cara membangun ulang.
+- **[`docs/PANDUAN.md`](docs/PANDUAN.md)**: semua pengaturan `.env`, server tetap dengan XAMPP/Apache untuk banyak anjungan, dan pemecahan masalah lengkap.
+
+
+<details>
+<summary><b>Pasang manual dari kode sumber (untuk teknisi)</b></summary>
+
+Cara ini memakai kode di GitHub dan butuh akun GitHub yang sudah diberi akses, serta XAMPP, Composer, dan Git.
+Untuk pemakaian biasa, pakai paket ZIP di atas.
+
+#### 1. Pasang tiga program pendukung
 
 1. **XAMPP** (hanya untuk mengambil PHP): unduh dari [apachefriends.org](https://www.apachefriends.org), pilih versi **PHP 8.2** atau lebih baru. Pasang dengan pilihan bawaan, lokasi `C:\xampp`. Anda **tidak perlu** menyalakan Apache.
 2. **Composer**: unduh dari [getcomposer.org](https://getcomposer.org/download/) (*Composer-Setup.exe*). Saat diminta lokasi PHP, pilih `C:\xampp\php\php.exe`.
@@ -70,7 +146,7 @@ Keduanya harus menampilkan nomor versi (PHP 8.2 atau lebih baru). Kalau muncul t
 $env:Path += ";C:\xampp\php"
 ```
 
-### Langkah 2. Unduh program anjungan
+#### 2. Unduh program anjungan
 
 **Cara termudah (tanpa Git):**
 
@@ -87,7 +163,7 @@ git clone https://github.com/bijep-hub/jec-kiosk-bpjs.git C:\JEC-Kiosk
 
 Git akan meminta login GitHub. Pilih masuk lewat browser.
 
-### Langkah 3. Siapkan halaman web anjungan
+#### 3. Siapkan halaman web anjungan
 
 Buka PowerShell, lalu jalankan satu per satu (tekan Enter setelah tiap baris, tunggu sampai selesai):
 
@@ -112,7 +188,7 @@ php artisan serve --port=8000
 lalu buka browser ke `http://127.0.0.1:8000/biometrik`. Menu depan dengan empat tombol harus tampil. Kembali ke jendela
 PowerShell dan tekan **Ctrl + C** untuk menghentikannya (nanti dinyalakan otomatis).
 
-### Langkah 4. Pasang program verifikasi (JEC Biometrik)
+#### 4. Pasang program verifikasi (JEC Biometrik)
 
 Program kecil ini yang membuka Frista atau aplikasi sidik jari, login, dan mengisi nomor pasien.
 
@@ -149,7 +225,7 @@ Start-ScheduledTask -TaskName "JEC Biometrik"
 
 > `config.json` berisi password. Jangan dikirim ke orang lain dan jangan diunggah ke GitHub.
 
-### Langkah 5. Nyalakan anjungan
+#### 5. Nyalakan anjungan
 
 Klik dua kali **`MULAI-ANJUNGAN-LAYAR-PENUH.bat`** di folder `C:\JEC-Kiosk`. Server web menyala sendiri dan browser
 terbuka layar penuh ke halaman anjungan. Untuk keluar tekan **Alt + F4**. Untuk mencoba dulu di jendela biasa, pakai
@@ -158,38 +234,28 @@ terbuka layar penuh ke halaman anjungan. Untuk keluar tekan **Alt + F4**. Untuk 
 Agar anjungan menyala sendiri saat komputer dihidupkan: tekan **Windows + R**, ketik `shell:startup`, Enter, lalu salin
 pintasan `MULAI-ANJUNGAN-LAYAR-PENUH.bat` ke folder yang terbuka.
 
-### Langkah 6. Coba sekali
+#### 6. Coba sekali
 
 1. Pilih **BPJS**, ketik 13 digit nomor kartu (atau 16 digit NIK).
 2. Pilih **Verifikasi wajah** atau **Verifikasi sidik jari**. Jangan sentuh layar, keyboard, dan mouse selama aplikasi
    dibuka dan login otomatis (sekitar 10 detik).
 3. Lakukan verifikasi di aplikasi. Setelah berhasil, halaman otomatis pindah ke pendaftaran.
 
-### Kalau ada masalah
 
-| Yang terlihat | Penyebab dan cara mengatasi |
-|---|---|
-| `php` atau `composer` tidak dikenali | Tutup PowerShell lalu buka lagi. Bila masih, jalankan `$env:Path += ";C:\xampp\php"` |
-| Halaman tidak terbuka di `127.0.0.1:8000` | Langkah 3 belum selesai. Ulangi dan perhatikan pesan kesalahan merah |
-| **E01** "Alat verifikasi belum siap" | Program verifikasi tidak berjalan. Jalankan `Start-ScheduledTask -TaskName "JEC Biometrik"` |
-| Aplikasi terbuka tetapi login ditolak | Periksa `username` dan `password` di `config.json`. Jangan dicoba berulang kali, akun bisa terkunci |
-| Aplikasi tidak terbuka sama sekali | Lokasi `frista_path` atau `finger_path` salah, atau garis miringnya belum ditulis dua kali |
-| Nomor NIK terpotong 13 digit | Program verifikasi masih versi lama. Jalankan lagi `pasang-autostart.bat` |
-| Keyboard dan mouse terkunci | Tunggu sebentar, terlepas otomatis. Bila tidak, tekan Ctrl + Alt + Del dan tutup `jec-biometrik` lewat Task Manager |
+</details>
 
-Daftar lengkap kode kesalahan ada di [`docs/PANDUAN.md`](docs/PANDUAN.md).
+### Untuk pengelola: membuat dan membagikan paket
 
-### Memperbarui ke versi baru
+Di komputer pengelola (yang punya kode ini, XAMPP, dan Composer), jalankan di PowerShell dari folder utama:
 
-- Dipasang dengan Git: buka PowerShell, jalankan `cd C:\JEC-Kiosk` lalu `git pull`. Setelah itu klik dua kali `jec-biometrik\pasang-autostart.bat` lagi.
-- Dipasang dengan ZIP: unduh ZIP terbaru, ekstrak menimpa folder `C:\JEC-Kiosk` (file `.env` Anda tidak ikut tertimpa karena tidak ada di ZIP), lalu klik dua kali `pasang-autostart.bat`.
+```powershell
+powershell -ExecutionPolicy Bypass -File .\buat-paket.ps1
+```
 
-`config.json` dan `.env` Anda tidak diubah saat memperbarui.
-
-### Untuk developer dan beberapa komputer
-
-- **[`docs/DOKUMEN-TEKNIS.md`](docs/DOKUMEN-TEKNIS.md)**: arsitektur, alur proses, API, dan cara membangun ulang.
-- **[`docs/PANDUAN.md`](docs/PANDUAN.md)**: semua pengaturan `.env`, server tetap dengan XAMPP/Apache untuk banyak anjungan, dan pemecahan masalah lengkap.
+Hasilnya `paket\JEC-Kiosk-Paket-<versi>.zip` (sekitar 19 MB) dan `paket\SHA256-paket.txt`. Paket tidak memuat `.env`, `config.json`,
+log, maupun akun apa pun. Bagikan berkas ZIP-nya lewat Google Drive (pilih *Anyone with the link*), WhatsApp, atau flashdisk.
+Buat paket baru setiap ada versi baru. Tambahkan `-DenganPhp` bila ingin PHP ikut di dalam paket (ukuran naik sekitar 28 MB,
+pemakai tidak perlu memasang XAMPP).
 
 ## Keamanan
 

@@ -39,11 +39,16 @@ if ($Berhenti) {
 }
 
 # --- Cari PHP
-$php = (Get-Command php -ErrorAction SilentlyContinue).Source
+$php = Join-Path $PSScriptRoot 'php\php.exe'                       # PHP bawaan paket pasang
+if (-not (Test-Path $php)) {                                          # lokasi yang dicatat PASANG.ps1
+    $catat = Join-Path $PSScriptRoot 'php-path.txt'
+    $php = if (Test-Path $catat) { (Get-Content $catat -Raw).Trim() } else { $null }
+}
+if (-not $php -or -not (Test-Path $php)) { $php = (Get-Command php -ErrorAction SilentlyContinue).Source }
 if (-not $php -and (Test-Path 'C:\xampp\php\php.exe')) { $php = 'C:\xampp\php\php.exe' }
-if (-not $php) { throw "PHP tidak ditemukan. Pasang XAMPP (C:\xampp) atau tambahkan php ke PATH." }
+if (-not $php) { throw "PHP tidak ditemukan. Jalankan PASANG.bat (paket pasang), atau pasang XAMPP (C:\xampp)." }
 if (-not (Test-Path (Join-Path $web 'artisan'))) { throw "Folder web tidak ditemukan: $web" }
-if (-not (Test-Path (Join-Path $web '.env')))    { throw "File .env belum ada di $web. Lihat docs\PANDUAN.md bagian A2-A3." }
+if (-not (Test-Path (Join-Path $web '.env')))    { throw "File .env belum ada di $web. Jalankan PASANG.bat, atau lihat docs\PANDUAN.md bagian A2-A3." }
 
 Say ""
 Say "JEC Anjungan Pendaftaran Mandiri" Cyan
