@@ -34,7 +34,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 APP_NAME = "JEC Biometrik"
-VERSION = "1.5.7"
+VERSION = "1.5.8"
 CREATE_NO_WINDOW = 0x08000000
 
 
@@ -320,6 +320,8 @@ try {
     foreach ($e in $all) {
       if ($e.Current.Name -match $Pattern -and ($soft -lt (Get-Date) -or -not $e.Current.IsOffscreen) -and $e.Current.IsEnabled) {
         $p = $e.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern)
+        if ($Mode -eq 'xy') { $b = $e.Current.BoundingRectangle; Write-Output ('XY ' + [int]($b.X + $b.Width / 2) + ' ' + [int]($b.Y + $b.Height / 2) + ' ' + $e.Current.Name); exit 0 }
+        if ($Mode -eq 'cek') { if ($p.Current.IsSelected) { $tb = $w.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::AutomationIdProperty, 'au'))); if ($tb) { try { $tb.SetFocus() } catch {} }; Write-Output ('terpilih: ' + $e.Current.Name); exit 0 } else { Write-Output ('belum terpilih: ' + $e.Current.Name); exit 4 } }
         for ($i = 0; $i -lt 3; $i++) {
           $p.Select(); Start-Sleep -Milliseconds 250
           if ($p.Current.IsSelected) {
@@ -338,9 +340,9 @@ try {
 """
 
 
-def pilih_radio_uia(pattern: str) -> tuple[bool, str]:
+def pilih_radio_uia(pattern: str, mode: str = 'pilih') -> tuple[bool, str]:
     """Pilih radio button (aplikasi WPF) lewat UI Automation. Tanpa mouse, jadi aman saat input dikunci."""
-    head = "$Pattern = '%s'\n" % pattern.replace("'", "''")
+    head = "$Mode = '%s'; $Pattern = '%s'\n" % (mode, pattern.replace("'", "''"))
     enc = base64.b64encode((head + _UIA_RADIO_PS).encode("utf-16-le")).decode()
     r = subprocess.run(
         ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", enc],
@@ -359,11 +361,24 @@ def pilih_jenis_nomor_finger(win: str, noka: str) -> None:
         return
     nik = len(noka) == 16
     pola = CFG["finger_radio_nik"] if nik else CFG["finger_radio_bpjs"]
+    jenis = "NIK" if nik else "BPJS"
     try:
-        ok, info = pilih_radio_uia(pola)
-        (log.info if ok else log.warning)("radio sidik jari (%s): %s", "NIK" if nik else "BPJS", info)
+        ok, info = pilih_radio_uia(pola, "xy")
+        if ok and info.split("XY ", 1)[-1].split()[:2]:
+            x, y = [int(v) for v in info.split("XY ", 1)[1].split()[:2]]
+            lama = autoit.mouse_get_pos()
+            try:
+                # Select() lewat UIA hanya mengubah tampilan; batas karakter kolom (13/16) baru berganti oleh klik asli
+                autoit.mouse_click("left", x, y, 1, 0)
+            finally:
+                autoit.mouse_move(lama[0], lama[1], 0)
+            time.sleep(0.5)
+            ok, info = pilih_radio_uia(pola, "cek")
+            if not ok:   # cadangan: pilih lewat UIA
+                ok, info = pilih_radio_uia(pola, "pilih")
+        (log.info if ok else log.warning)("radio sidik jari (%s): %s", jenis, info)
     except Exception as e:  # noqa: BLE001
-        log.warning("Gagal memilih radio sidik jari (%s): %s", "NIK" if nik else "BPJS", e)
+        log.warning("Gagal memilih radio sidik jari (%s): %s", jenis, e)
 
 
 def macro_finger(noka: str | None) -> None:
@@ -395,7 +410,9 @@ def macro_finger(noka: str | None) -> None:
         send_keys(win, "", "{SPACE}")                      # tombol Login
         if noka and CFG["finger_send_noka"]:
             time.sleep(CFG["finger_login_wait_sec"])
-            block_input(False)                             # UI Automation tidak butuh mouse/keyboard
+            block_input(False)                             # klik radio butuh mouse
+            autoit.win_activate(win)
+            autoit.win_wait_active(win, 5)
             pilih_jenis_nomor_finger(win, noka)
             autoit.win_activate(win)
             autoit.win_wait_active(win, 5)

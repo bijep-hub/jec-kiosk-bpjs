@@ -292,7 +292,7 @@ Catatan:
   16 digit; pencarian ke API internal JEC belum disambungkan). Tombol **Kembali ke Menu** atau batas waktu
   mengembalikan layar ke awal.
 - **Nomor BPJS atau NIK.** Kolom nomor menerima 13 digit (kartu BPJS) atau 16 digit (NIK KTP); tombol verifikasi
-  aktif pada kedua panjang itu. Exe versi 1.5.7 ke atas meneruskan keduanya ke Frista dan aplikasi sidik jari.
+  aktif pada kedua panjang itu. Exe versi 1.5.8 ke atas meneruskan keduanya ke Frista dan aplikasi sidik jari.
   Di aplikasi sidik jari, program memilih sendiri radio **Nomer Induk Kependudukan** (16 digit) atau **No. Kartu
   BPJS Kesehatan** (13 digit) sebelum mengetik nomor; hasilnya tercatat di log (`radio sidik jari (NIK): dipilih ...`).
   Nama radio bisa disesuaikan lewat `finger_radio_bpjs` dan `finger_radio_nik` di `config.json`. Bila halaman
