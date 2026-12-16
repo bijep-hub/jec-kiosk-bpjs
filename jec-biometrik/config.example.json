@@ -20,5 +20,9 @@
     "finger_success_patterns": [],
     "learn": false,
     "detect_app_closed": true,
-    "finger_uia": true
+    "finger_uia": true,
+    "frista_auto_click": true,
+    "frista_photo_delay_sec": 3.0,
+    "frista_photo_retry_sec": 4.0,
+    "frista_auto_max_sec": 90
 }

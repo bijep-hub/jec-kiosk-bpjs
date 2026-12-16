@@ -239,6 +239,15 @@ set `"detect_app_closed": false` di `config.json`.
 `"finger_uia": true`. Barisnya di log berawalan `UIA | Jenis|teks`; `Isi|...` adalah isi kolom isian. Pilih teks yang
 khas saat berhasil untuk `finger_success_patterns`. Membaca butuh sekitar 0,4 detik per pemeriksaan.
 
+### Klik otomatis tombol Frista (versi 1.5.0)
+
+Setelah nomor terisi, Frista menunggu "Ambil Foto" lalu "Verifikasi Wajah". Program menekan keduanya sendiri,
+sehingga pasien cukup menghadap kamera. "Ambil Foto" diklik setelah jeda singkat (`frista_photo_delay_sec`,
+bawaan 3 detik) dan diulang tiap `frista_photo_retry_sec` (4 detik) selama layar belum berganti, yaitu wajah
+belum terdeteksi kotak biru. Tombol "Batal" tidak pernah diklik. Batas total `frista_auto_max_sec` (90 detik).
+Matikan dengan `"frista_auto_click": false`. Klik memakai mouse sungguhan lalu mengembalikan posisi kursor,
+jadi layar anjungan tidak boleh terkunci dan jendela Frista tidak boleh tertutup jendela lain.
+
 Catatan:
 - Log `[belajar]` bisa memuat **nama atau data pasien** bila tampil di jendela. Jangan dibagikan tanpa disamarkan.
 - Yang bisa dibaca hanya judul jendela dan teks kontrol Windows standar (termasuk kotak pesan). Teks yang

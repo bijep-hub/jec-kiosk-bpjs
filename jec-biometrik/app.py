@@ -32,7 +32,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 APP_NAME = "JEC Biometrik"
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 CREATE_NO_WINDOW = 0x08000000
 
 
@@ -82,6 +82,14 @@ DEFAULT_CONFIG = {
     "detect_app_closed": True,
     # true = baca teks jendela aplikasi sidik jari (WPF) lewat UI Automation, untuk deteksi dan mode belajar.
     "finger_uia": True,
+    # true = Frista: klik otomatis tombol "Ambil Foto", lalu "Verifikasi Wajah" (tombol "Batal" tidak pernah diklik).
+    "frista_auto_click": True,
+    # Jeda sebelum "Ambil Foto" pertama diklik, agar wajah pasien sempat terdeteksi (kotak biru).
+    "frista_photo_delay_sec": 3.0,
+    # Bila setelah klik "Ambil Foto" layar belum berganti, ulangi klik tiap sekian detik (wajah belum terdeteksi).
+    "frista_photo_retry_sec": 4.0,
+    # Batas waktu total klik otomatis; lewat dari ini pasien melanjutkan sendiri / pakai tombol manual.
+    "frista_auto_max_sec": 90,
 }
 
 
@@ -279,6 +287,8 @@ def macro_frista(noka: str | None) -> None:
     set_state("ready", "frista", "Nomor peserta terisi" if noka else "Login berhasil (uji akun)")
     if noka:
         watch_verification("frista")
+        if CFG["frista_auto_click"] and not CFG["dry_run"]:
+            auto_click_frista(_state["since"])
 
 
 # --------------------------------------------------------------------------- #
@@ -491,6 +501,134 @@ def watch_verification(app_key: str) -> None:
                     log.info("verifikasi selesai terdeteksi (%s)", app_key)
                     return
         log.info("pemantau %s berhenti (batas waktu)", app_key)
+
+    threading.Thread(target=loop, daemon=True).start()
+
+
+# --- Klik otomatis tombol Frista (Ambil Foto -> Verifikasi Wajah) ---------------------------------
+_RE_FOTO = re.compile(r"ambil\s*foto", re.I)
+_RE_VERIF = re.compile(r"verifikasi\s*wajah", re.I)
+_RE_BATAL = re.compile(r"batal", re.I)
+
+
+class _Rect(ctypes.Structure):
+    _fields_ = [("l", ctypes.c_long), ("t", ctypes.c_long), ("r", ctypes.c_long), ("b", ctypes.c_long)]
+
+
+def frista_main_hwnd() -> int | None:
+    """Handle jendela utama Frista (judul diawali frista_main_title, milik frista.exe)."""
+    prefix = CFG["frista_main_title"].lower()
+    image = _IMAGES["frista"]
+    hit: list[int] = []
+
+    def cb(hwnd, _lp):
+        if not _u32.IsWindowVisible(hwnd):
+            return True
+        pid = ctypes.c_ulong()
+        _u32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if _process_image(pid.value) != image:
+            return True
+        n = _u32.GetWindowTextLengthW(hwnd)
+        buf = ctypes.create_unicode_buffer(n + 1)
+        _u32.GetWindowTextW(hwnd, buf, n + 1)
+        if buf.value.lower().startswith(prefix):
+            hit.append(hwnd)
+        return True
+
+    _u32.EnumWindows(_WNDENUMPROC(cb), 0)
+    return hit[0] if hit else None
+
+
+def visible_buttons(hwnd: int) -> list[dict]:
+    """Tombol (kelas Button) yang terlihat pada jendela, berurutan dari atas ke bawah."""
+    out: list[dict] = []
+
+    def cb(ch, _l):
+        if not _u32.IsWindowVisible(ch):
+            return True
+        cn = ctypes.create_unicode_buffer(64)
+        _u32.GetClassNameW(ch, cn, 64)
+        if cn.value.lower() != "button":
+            return True
+        tb = ctypes.create_unicode_buffer(256)
+        res = ctypes.c_size_t()
+        _u32.SendMessageTimeoutW(ch, 0x000D, 256, tb, 0x0002, 200, ctypes.byref(res))
+        rc = _Rect()
+        _u32.GetWindowRect(ch, ctypes.byref(rc))
+        out.append({"hwnd": ch, "text": tb.value.strip(), "top": rc.t})
+        return True
+
+    _u32.EnumChildWindows(hwnd, _WNDENUMPROC(cb), 0)
+    return sorted(out, key=lambda b: b["top"])
+
+
+def click_button(hwnd: int, window_hwnd: int | None = None) -> None:
+    """Klik tombol Tk dengan klik mouse sungguhan di tengah tombol, lalu kembalikan posisi kursor.
+
+    Pesan jendela (BM_CLICK, WM_LBUTTONDOWN) tidak ditanggapi tombol Tk, jadi klik asli dipakai.
+    Jendela Frista diaktifkan dulu agar tidak tertutup halaman anjungan.
+    """
+    rc = _Rect()
+    _u32.GetWindowRect(hwnd, ctypes.byref(rc))
+    cx, cy = (rc.l + rc.r) // 2, (rc.t + rc.b) // 2
+    if window_hwnd:
+        _u32.SetForegroundWindow(window_hwnd)
+        time.sleep(0.15)
+    old = autoit.mouse_get_pos()
+    try:
+        autoit.mouse_click("left", cx, cy, 1, 0)
+    finally:
+        autoit.mouse_move(old[0], old[1], 0)
+
+
+def pick_frista_button(buttons: list[dict], stage: str) -> dict | None:
+    """stage 'foto' = tombol Ambil Foto; 'verif' = tombol Verifikasi Wajah. 'Batal' tidak pernah dipilih."""
+    rx = _RE_FOTO if stage == "foto" else _RE_VERIF
+    for b in buttons:
+        if rx.search(b["text"]):
+            return b
+    # Teks tombol tidak terbaca: pakai susunan layar. Satu tombol = Ambil Foto; dua tombol = yang
+    # teratas Verifikasi Wajah, di bawahnya Batal.
+    unlabeled = [b for b in buttons if not b["text"] and not _RE_BATAL.search(b["text"])]
+    if len(buttons) == 1 and not buttons[0]["text"] and stage == "foto":
+        return buttons[0]
+    if len(buttons) == 2 and len(unlabeled) == 2 and stage == "verif":
+        return buttons[0]
+    return None
+
+
+def auto_click_frista(started) -> None:
+    """Setelah nomor terisi: klik 'Ambil Foto' (diulang bila wajah belum terdeteksi), lalu 'Verifikasi Wajah'."""
+    def still_current() -> bool:
+        with _state_lock:
+            return _state["since"] == started and _state["state"] == "ready"
+
+    def loop():
+        end = time.time() + float(CFG["frista_auto_max_sec"])
+        time.sleep(float(CFG["frista_photo_delay_sec"]))
+        last_foto = 0.0
+        while time.time() < end and still_current():
+            try:
+                hwnd = frista_main_hwnd()
+                if hwnd is None:
+                    return                                  # Frista sudah menutup
+                btns = visible_buttons(hwnd)
+                b = pick_frista_button(btns, "verif")
+                if b:
+                    click_button(b["hwnd"], hwnd)
+                    log.info("klik otomatis: Verifikasi Wajah")
+                    return
+                b = pick_frista_button(btns, "foto")
+                if b and time.time() - last_foto >= float(CFG["frista_photo_retry_sec"]):
+                    click_button(b["hwnd"], hwnd)
+                    last_foto = time.time()
+                    log.info("klik otomatis: Ambil Foto")
+                elif CFG["learn"] and btns:
+                    log.info("[belajar] tombol Frista: %s", [x["text"] for x in btns])
+            except Exception as e:  # noqa: BLE001
+                log.warning("klik otomatis Frista gagal: %s", e)
+            time.sleep(0.5)
+        log.info("klik otomatis Frista berhenti (selesai atau batas waktu)")
 
     threading.Thread(target=loop, daemon=True).start()
 

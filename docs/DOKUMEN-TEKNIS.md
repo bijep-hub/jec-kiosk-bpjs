@@ -3,7 +3,7 @@
 Dokumen ini menjelaskan cara kerja sistem dari ujung ke ujung, supaya developer dapat memahami, memelihara,
 dan membangunnya ulang. Panduan pemasangan dan pemakaian ada di [PANDUAN.md](PANDUAN.md).
 
-- Versi yang dijelaskan: JEC Biometrik **1.4.0**, halaman web `biometrik` (Laravel 12, PHP 8.2).
+- Versi yang dijelaskan: JEC Biometrik **1.5.0**, halaman web `biometrik` (Laravel 12, PHP 8.2).
 - Bahasa: Indonesia. Nama berkas dan kode ditulis apa adanya.
 
 ---
@@ -223,6 +223,15 @@ stateDiagram-v2
 6. Tunggu jendela utama `^Frista (Face Recognition BPJS Kesehatan)`. Cadangan bila belum: `control_click(Button1)`,
    lalu `{ENTER}` di kolom password.
 7. Ketik nomor peserta ke `TkChild2` (mode raw). State `ready`, lalu pemantau dimulai.
+
+8. **Klik otomatis (v1.5.0).** Frista menunggu dua tekanan lagi: "Ambil Foto" (setelah kotak biru wajah muncul), lalu
+   "Verifikasi Wajah" (dengan "Batal" di bawahnya). `auto_click_frista` berjalan di thread terpisah setelah `ready`:
+   tunggu `frista_photo_delay_sec`, cari tombol kelas `Button` yang terlihat (`EnumChildWindows`), klik "Ambil Foto"
+   (diulang tiap `frista_photo_retry_sec` selama layar belum berganti), lalu klik "Verifikasi Wajah" begitu tampil.
+   Tombol dikenali dari teksnya; bila teks tidak terbaca dipakai susunan layar (satu tombol = Ambil Foto; dua tombol =
+   yang atas Verifikasi Wajah, bawahnya Batal). "Batal" tidak pernah dipilih. Hasilnya lalu ditangkap pemantau 5.7.
+   **Tombol Tk mengabaikan `BM_CLICK` dan pesan `WM_LBUTTON*` yang dikirim ke jendela** (diuji, tidak bereaksi),
+   jadi dipakai klik mouse sungguhan (`autoit.mouse_click`) setelah `SetForegroundWindow`, lalu kursor dikembalikan.
 
 **Pelajaran penting (sumber bug nyata):**
 - **Tk punya fokus sendiri**, terpisah dari fokus Windows. `control_focus` tidak memindahkan fokus Tk. Pindah antar
