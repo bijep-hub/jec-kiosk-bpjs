@@ -375,6 +375,24 @@
             .menu-title span + span { font-size: clamp(1.2rem, 3.6vw, 2rem); }
             .tb-logo img { height: clamp(36px, 5vw, 56px); }
             .home-foot { border-radius: 28px; }
+            /* menu depan: pas satu layar, tanpa gulir */
+            .view-home, .view-home body { overflow: hidden; }
+            .view-home .main { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; padding-top: clamp(10px, 2vh, 28px); padding-bottom: clamp(10px, 2vh, 24px); gap: clamp(6px, 1.2vh, 18px); }
+            .view-home #home { gap: clamp(8px, 1.6vh, 22px); }
+            .view-home .menu-title { margin-top: 0; }
+            .view-home .menu-title span:first-child { font-size: clamp(1.7rem, min(7vw, 4.6vh), 3.6rem); }
+            .view-home .menu-title span + span { font-size: clamp(1.05rem, min(3.6vw, 2.6vh), 2rem); }
+            .view-home .menu-bar { margin-top: clamp(6px, 1vh, 14px); }
+            .view-home .menu-lead { margin-top: clamp(4px, .8vh, 10px); font-size: clamp(.95rem, min(3.2vw, 2.1vh), 1.4rem); }
+            .view-home .home-grid { flex: 1 1 0; min-height: 0; grid-template-rows: repeat(4, minmax(0, 1fr)); gap: clamp(8px, 1.5vh, 20px); }
+            .view-home .card { min-height: 0; padding-top: 0; padding-bottom: 0; }
+            .view-home .card .ico svg { width: clamp(48px, min(14vw, 9vh), 110px); height: clamp(48px, min(14vw, 9vh), 110px); }
+            .view-home .card strong { font-size: clamp(1.25rem, min(4.6vw, 3.4vh), 2.6rem); }
+            .view-home .card small { font-size: clamp(.85rem, min(2.6vw, 1.9vh), 1.3rem); margin-top: 2px; }
+            .view-home .home-foot { flex: none; padding: clamp(6px, 1.1vh, 14px) 18px; font-size: clamp(.85rem, 1.7vh, 1.1rem); }
+            .view-home .home-foot svg { width: 24px; height: 24px; }
+            .view-home .ver-home { display: none; }
+            .view-home .tb-clock .t { font-size: clamp(1.4rem, 3.4vh, 2.4rem); }
         }
         @media (max-width: 1040px) {
             .app { grid-template-columns: 1fr; }
