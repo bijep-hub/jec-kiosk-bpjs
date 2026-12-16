@@ -43,6 +43,7 @@ return [
         'verify_mode'      => env('ANJUNGAN_VERIFY_MODE', 'manual'),
         'umum_url'         => env('ANJUNGAN_UMUM_URL', ''),               // tombol pasien umum/asuransi; kosong = pakai ANJUNGAN_SEP_URL
         'sep_mode'         => env('ANJUNGAN_SEP_MODE', 'embed'),          // embed = tampil di dalam halaman | redirect = pindah halaman
+        'version'          => '1.5.1', // versi halaman anjungan (tampil kecil di pojok kiri bawah); samakan dengan rilis
         'sep_max_seconds'  => (int) env('ANJUNGAN_SEP_MAX_SECONDS', 600), // batas waktu mode embed, lalu kembali ke awal
         'lang'             => env('ANJUNGAN_LANG', 'id'),                 // id | en
     ],

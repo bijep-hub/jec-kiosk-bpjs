@@ -76,6 +76,7 @@
         .steps b { display: block; font-weight: 600; }
         .steps span { font-size: .85rem; opacity: .85; }
         .help { margin-top: auto; font-size: .9rem; color: #b9d6ea; }
+        .ver { margin-top: 10px; font-size: .7rem; color: #8fb5d0; opacity: .8; letter-spacing: .02em; }
 
         /* ---------- Area utama ---------- */
         .main { padding: 40px 44px; display: flex; flex-direction: column; gap: 22px; min-width: 0; }
@@ -239,6 +240,7 @@
         </ol>
 
         <p class="help" data-t="help">Butuh bantuan? Hubungi petugas pendaftaran.</p>
+        <p class="ver">v{{ config('services.anjungan.version') }}</p>
     </aside>
 
     <main class="main">
