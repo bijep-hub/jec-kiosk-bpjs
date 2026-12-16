@@ -6,7 +6,7 @@ Berjalan sebagai server lokal (default http://127.0.0.1:5000). Web memanggil
 endpoint-nya; program membuka aplikasi BPJS, login otomatis, dan mengisi nomor peserta.
 
 Endpoint (kompatibel dengan versi sebelumnya):
-    GET /run_exe?no_peserta=NOKA          buka Frista (wajah)
+    GET /run_exe?no_peserta=NOKA          buka Frista (wajah); NOKA = 13 digit BPJS atau 16 digit NIK
     GET /run_finger_exe?no_peserta=NOKA   buka aplikasi sidik jari
     GET /stop_exe                         tutup Frista
     GET /stop_finger_exe                  tutup aplikasi sidik jari
@@ -34,7 +34,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 APP_NAME = "JEC Biometrik"
-VERSION = "1.5.3"
+VERSION = "1.5.7"
 CREATE_NO_WINDOW = 0x08000000
 
 
@@ -66,6 +66,9 @@ DEFAULT_CONFIG = {
     "key_delay_sec": 0.15,
     "finger_login_wait_sec": 3,
     "finger_send_noka": True,
+    "finger_select_radio": True,                 # pilih radio "No. Kartu BPJS" / "Nomer Induk Kependudukan" sesuai panjang nomor
+    "finger_radio_bpjs": "kartu|bpjs",           # pola (regex) nama radio untuk nomor BPJS 13 digit
+    "finger_radio_nik": "induk|kependudukan|\\bnik\\b",  # pola (regex) nama radio untuk NIK 16 digit
     "block_input": True,
     # true = buka aplikasi dan cari jendelanya, tapi TIDAK mengetik apa pun (untuk uji).
     "dry_run": False,
@@ -128,7 +131,7 @@ logging.getLogger("werkzeug").setLevel(logging.ERROR)
 # Keadaan makro (satu makro pada satu waktu)
 # --------------------------------------------------------------------------- #
 _state_lock = threading.Lock()
-_state = {"state": "idle", "app": None, "message": "", "since": time.time(), "verified": False}
+_state = {"state": "idle", "app": None, "message": "", "since": time.time(), "verified": False, "fails": 0}
 _run_lock = threading.Lock()
 
 
@@ -136,7 +139,7 @@ def set_state(state: str, app: str | None = None, message: str = "") -> None:
     with _state_lock:
         if app is not None or state == "idle":
             _state["app"] = app
-        _state.update(state=state, message=message, since=time.time(), verified=False)
+        _state.update(state=state, message=message, since=time.time(), verified=False, fails=0)
     log.info("state=%s app=%s %s", state, _state["app"], message)
 
 
@@ -297,6 +300,72 @@ def macro_frista(noka: str | None) -> None:
 # --------------------------------------------------------------------------- #
 # Makro Aplikasi Sidik Jari
 # --------------------------------------------------------------------------- #
+_UIA_RADIO_PS = r"""
+$ProgressPreference = 'SilentlyContinue'
+$ErrorActionPreference = 'Stop'
+try {
+  Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+  $AE = [System.Windows.Automation.AutomationElement]
+  $cond = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::RadioButton)
+  $limit = (Get-Date).AddSeconds(12); $soft = (Get-Date).AddSeconds(6); $last = 'radio belum muncul'
+  while ((Get-Date) -lt $limit) {
+    $ap = Get-Process -Name 'After' -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $ap) { $last = 'proses After tidak berjalan'; Start-Sleep -Milliseconds 400; continue }
+    $pc = New-Object System.Windows.Automation.PropertyCondition($AE::ProcessIdProperty, [int]$ap.Id)
+    $w = $null; $all = @()
+    foreach ($top in $AE::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $pc)) {
+      $found = $top.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+      if ($found.Count -gt 0) { $w = $top; $all = $found; break }
+    }
+    foreach ($e in $all) {
+      if ($e.Current.Name -match $Pattern -and ($soft -lt (Get-Date) -or -not $e.Current.IsOffscreen) -and $e.Current.IsEnabled) {
+        $p = $e.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern)
+        for ($i = 0; $i -lt 3; $i++) {
+          $p.Select(); Start-Sleep -Milliseconds 250
+          if ($p.Current.IsSelected) {
+            $tb = $w.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::AutomationIdProperty, 'au')))
+            if ($tb) { try { $tb.SetFocus() } catch {} }
+            Write-Output ('dipilih: ' + $e.Current.Name); exit 0
+          }
+        }
+        $last = 'Select() tidak berefek pada: ' + $e.Current.Name
+      } else { $last = 'radio ada tetapi belum tampil/aktif; ditemukan: ' + (($all | ForEach-Object { $_.Current.Name + '(offscreen=' + $_.Current.IsOffscreen + ')' }) -join ' | ') }
+    }
+    Start-Sleep -Milliseconds 400
+  }
+  Write-Output $last; exit 2
+} catch { Write-Output ('GALAT: ' + $_.Exception.Message); exit 3 }
+"""
+
+
+def pilih_radio_uia(pattern: str) -> tuple[bool, str]:
+    """Pilih radio button (aplikasi WPF) lewat UI Automation. Tanpa mouse, jadi aman saat input dikunci."""
+    head = "$Pattern = '%s'\n" % pattern.replace("'", "''")
+    enc = base64.b64encode((head + _UIA_RADIO_PS).encode("utf-16-le")).decode()
+    r = subprocess.run(
+        ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", enc],
+        capture_output=True, text=True, timeout=40, creationflags=0x08000000,  # CREATE_NO_WINDOW
+    )
+    out = r.stdout.strip()
+    if not out and r.stderr:
+        m = re.findall(r'<S S="Error">(.*?)</S>', r.stderr, re.S)
+        out = ("stderr: " + " ".join(m).replace("_x000D__x000A_", " ")) if m else ("stderr: " + r.stderr[-200:])
+    return r.returncode == 0, "rc=%d %s" % (r.returncode, out[:400])
+
+
+def pilih_jenis_nomor_finger(win: str, noka: str) -> None:
+    """13 digit = nomor kartu BPJS, 16 digit = NIK: pilih radio yang sesuai di aplikasi sidik jari."""
+    if not CFG["finger_select_radio"]:
+        return
+    nik = len(noka) == 16
+    pola = CFG["finger_radio_nik"] if nik else CFG["finger_radio_bpjs"]
+    try:
+        ok, info = pilih_radio_uia(pola)
+        (log.info if ok else log.warning)("radio sidik jari (%s): %s", "NIK" if nik else "BPJS", info)
+    except Exception as e:  # noqa: BLE001
+        log.warning("Gagal memilih radio sidik jari (%s): %s", "NIK" if nik else "BPJS", e)
+
+
 def macro_finger(noka: str | None) -> None:
     T = CFG["timeout_sec"]
     win = "[TITLE:" + CFG["finger_title"] + "]"
@@ -326,6 +395,11 @@ def macro_finger(noka: str | None) -> None:
         send_keys(win, "", "{SPACE}")                      # tombol Login
         if noka and CFG["finger_send_noka"]:
             time.sleep(CFG["finger_login_wait_sec"])
+            block_input(False)                             # UI Automation tidak butuh mouse/keyboard
+            pilih_jenis_nomor_finger(win, noka)
+            autoit.win_activate(win)
+            autoit.win_wait_active(win, 5)
+            block_input(True)
             send_raw(win, "", noka)
     finally:
         block_input(False)
@@ -846,6 +920,8 @@ def auto_click_frista(started) -> None:
                         if d["button"]:
                             _u32.PostMessageW(d["button"], 0x00F5, 0, 0)  # BM_CLICK pada tombol kotak pesan
                         failed, last_verif, blue_hits, reset_hits = True, 0.0, 0, 0
+                        with _state_lock:
+                            _state["fails"] = int(_state.get("fails", 0)) + 1   # dibaca halaman untuk menampilkan petunjuk
                         dlg_seen.pop(d["hwnd"], None)
                         time.sleep(1.0)
                     break
@@ -952,8 +1028,9 @@ def guard_origin():
 
 def start_macro(name: str, fn):
     noka = (request.args.get("no_peserta") or "").strip()
-    if not re.fullmatch(r"\d{13}", noka):
-        return jsonify(status="error", message="Parameter no_peserta harus 13 digit angka."), 400
+    # 13 digit = nomor kartu BPJS, 16 digit = NIK KTP (kolom nomor di Frista menerima keduanya).
+    if not re.fullmatch(r"\d{13}|\d{16}", noka):
+        return jsonify(status="error", message="Parameter no_peserta harus 13 digit (BPJS) atau 16 digit (NIK)."), 400
     if not _run_lock.acquire(blocking=False):
         return jsonify(status="busy", message="Masih ada proses verifikasi yang berjalan."), 409
     set_state("starting", name, "Memulai")

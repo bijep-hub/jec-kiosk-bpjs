@@ -369,7 +369,8 @@ dari server diserahkan sebagai objek `CFG`.
 | `ANJUNGAN_SEP_AUTO_SECONDS` | `2` | Detik dari "selesai terdeteksi" sampai pendaftaran terbuka (0 = hanya tombol) |
 | `ANJUNGAN_SEP_MODE` | `embed` | `embed` = iframe layar penuh dengan tombol Selesai; `redirect` = pindah halaman |
 | `ANJUNGAN_SEP_MAX_SECONDS` | `600` | Batas waktu mode `embed` |
-| `ANJUNGAN_UMUM_URL` | kosong | Alamat tombol pasien umum (kosong = `ANJUNGAN_SEP_URL`) |
+| `ANJUNGAN_UMUM_URL` | `.../self-service/registration` | Alamat kartu Umum / Asuransi di menu depan |
+| `ANJUNGAN_JANJI_URL` | `.../self-service/appointment` | Alamat kartu Janji temu di menu depan |
 | `AUTOBIOMETRIK_URL` | `http://127.0.0.1:5000` | Alamat JEC Biometrik dari sisi browser |
 | `VCLAIM_*` | kosong | Hanya untuk mode `vclaim` |
 

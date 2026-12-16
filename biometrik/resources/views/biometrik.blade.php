@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Anjungan Pendaftaran Mandiri JEC Eye Hospital and Clinics</title>
     <style>
         :root {
@@ -48,7 +49,7 @@
         }
         .side > * { position: relative; z-index: 1; }
         .logo {                                          /* logo bertulisan biru tua: butuh alas putih di panel gelap */
-            max-width: 276px; padding: 16px 22px; border-radius: 18px; background: #fff;
+            max-width: 188px; padding: 10px 16px; border-radius: 14px; background: #fff;
             display: flex; align-items: center; justify-content: center;
         }
         .logo img { display: block; width: 100%; height: auto; }
@@ -92,6 +93,7 @@
             font-family: var(--display); font-size: 2.1rem; letter-spacing: .1em; text-align: center;
             font-variant-numeric: tabular-nums; color: var(--ink);
         }
+        #noka.long { font-size: 1.6rem; letter-spacing: .04em; }
         #noka::placeholder { color: #8da1a9; font-family: var(--text); font-size: 1.1rem; letter-spacing: 0; }
         #noka:focus-visible { outline: none; border-color: var(--teal-soft); background: #fff; box-shadow: 0 0 0 4px rgba(31,106,131,.18); }
         #noka:read-only { color: var(--muted); }
@@ -100,15 +102,15 @@
         .count.full strong { color: var(--ok); }
 
         .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-        .key {
+        .key, .nkey {
             height: 74px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--paper);
             font-family: var(--display); font-size: 1.9rem; cursor: pointer;
             transition: transform .06s, background .12s;
         }
-        .key:hover { background: #f3f7f8; }
-        .key:active { transform: scale(.96); background: var(--mist); }
-        .key.fn { background: var(--mist); font-size: 1rem; font-family: var(--text); font-weight: 600; color: var(--teal); }
-        .key:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+        .key:hover, .nkey:hover { background: #f3f7f8; }
+        .key:active, .nkey:active { transform: scale(.96); background: var(--mist); }
+        .key.fn, .nkey.fn { background: var(--mist); font-size: 1rem; font-family: var(--text); font-weight: 600; color: var(--teal); }
+        .key:disabled, .nkey:disabled { opacity: .4; cursor: not-allowed; transform: none; }
 
         .methods { display: grid; gap: 14px; }
         .method {
@@ -142,7 +144,7 @@
         }
         #again:hover { filter: brightness(1.08); }
 
-        .staff { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--muted); font-size: .9rem; }
+        .staff { display: none; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--muted); font-size: .9rem; }
         .staff .lbl { margin-right: 4px; }
         .ghost { padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
         .ghost:hover:not(:disabled) { background: var(--paper); color: var(--ink); }
@@ -153,8 +155,13 @@
         #sepframe .bar2 strong { font-family: var(--display); font-weight: 600; font-size: 1.2rem; }
         #sepframe .left { margin-left: auto; font-variant-numeric: tabular-nums; color: #cfe3e9; }
         #sepframe .left.warn { color: var(--amber); font-weight: 700; }
-        #sepdone { min-width: 150px; height: 52px; border-radius: 14px; border: 0; background: var(--ok); color: #fff; font-weight: 700; font-size: 1.1rem; cursor: pointer; }
-        #sepdone:hover { filter: brightness(1.1); }
+        #sepdone {
+            min-width: 190px; height: 52px; padding: 0 26px; border-radius: 16px; border: 0; cursor: pointer;
+            background: linear-gradient(90deg, #9dc23d 0%, #3f9bd2 100%); color: #fff; font-weight: 700; font-size: 1.1rem;
+            text-shadow: 0 1px 2px rgba(0,0,0,.25); box-shadow: 0 8px 18px -8px rgba(0,0,0,.55);
+        }
+        #sepdone:hover { filter: brightness(1.08); }
+        #sepdone:active { transform: scale(.97); }
         #sepframe iframe { flex: 1; width: 100%; border: 0; background: #fff; }
         .topbar { display: flex; justify-content: flex-end; align-items: center; gap: 14px; margin-bottom: -6px; }
         .lang { display: flex; border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--paper); }
@@ -164,20 +171,156 @@
         .badge-test[hidden] { display: none; }
         .err-code { display: block; margin-top: 6px; font-size: .85rem; opacity: .8; }
         .rightcol { display: grid; gap: 22px; align-content: start; min-width: 0; }
-        .umum {
-            display: grid; grid-template-columns: 52px 1fr; gap: 18px; align-items: center; text-align: left;
-            width: 100%; padding: 16px 24px; border-radius: 20px; cursor: pointer;
-            border: 2px solid #043a5a; background: var(--jec-navy); color: #fff;
-            box-shadow: 0 6px 18px rgba(6,77,119,.35);
+        .view-bpjs.staff-on .staff { display: flex; }
+        /* Petunjuk saat verifikasi belum berhasil */
+        #hintbox { display: none; margin-top: 16px; padding: 18px 20px; border-radius: 18px; background: #fff7e0; border: 2px solid #f0c75a; color: #5c4300; }
+        #hintbox.urgent { background: #fdecea; border-color: #e58c85; color: #7a1a14; }
+        #hintbox strong { display: block; font-family: var(--display); font-size: 1.2rem; margin-bottom: 8px; }
+        #hintbox ul { margin: 0 0 14px; padding-left: 1.2em; display: grid; gap: 4px; }
+        #helpbtn { height: 56px; padding: 0 26px; border-radius: 16px; border: 2px solid var(--jec-navy); background: var(--jec-navy); color: #fff; font-weight: 700; font-size: 1.05rem; cursor: pointer; }
+        #helpbtn:disabled { opacity: .5; cursor: default; }
+        #helpmsg { margin: 12px 0 0; font-weight: 600; }
+        /* PIN petugas */
+        #pindlg { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: rgba(6,40,60,.6); }
+        #pindlg.open { display: flex; }
+        #pindlg .pinbox { width: min(360px, 92vw); padding: 26px; border-radius: 24px; background: #fff; box-shadow: 0 30px 60px -20px rgba(0,0,0,.5); }
+        #pindlg h3 { margin: 0 0 12px; font-family: var(--display); font-size: 1.4rem; }
+        #pin { width: 100%; height: 64px; border-radius: 14px; border: 2px solid var(--line); background: var(--mist); text-align: center; font-size: 2rem; letter-spacing: .4em; }
+        #pinmsg { min-height: 1.5em; margin: 8px 0; color: var(--err); font-weight: 600; text-align: center; }
+        #pindlg .keypad { gap: 8px; }
+        #pindlg .nkey { height: 62px; font-size: 1.6rem; }
+        #pincancel { width: 100%; margin-top: 10px; height: 52px; border-radius: 14px; border: 2px solid var(--line); background: #fff; font-weight: 600; cursor: pointer; }
+        /* Halaman pendaftaran gagal dimuat */
+        #framefail { flex: 1; display: none; place-items: center; padding: 24px; background: var(--mist); }
+        #framefail .ff { max-width: 520px; text-align: center; background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 34px 32px; }
+        #framefail h3 { margin: 0 0 10px; font-family: var(--display); font-size: 1.7rem; color: var(--err); }
+        #framefail p { margin: 0 0 22px; color: var(--muted); font-size: 1.1rem; }
+        #ffretry { height: 60px; padding: 0 34px; border-radius: 16px; border: 2px solid var(--jec-navy); background: var(--jec-navy); color: #fff; font-weight: 700; font-size: 1.1rem; cursor: pointer; }
+
+        /* ---------- Menu depan (empat pilihan) dan layar NIK pasien baru ---------- */
+        .view-home .panels, .view-home .staff, .view-home .steps, .view-home .side .sub,
+        .view-nik .panels, .view-nik .staff, .view-nik .steps, .view-nik .side .sub,
+        .view-bpjs #home, .view-bpjs #nikview, .view-home #nikview, .view-nik #home { display: none; }
+        /* Menu depan: layar penuh tanpa panel kiri, kartu bergradasi dengan animasi di dalam tombol */
+        body.view-home { background: linear-gradient(180deg, #e4f1fe 0%, #f2f8ff 48%, #e9f4fa 100%); }
+        body.view-home::before {
+            content: ""; position: fixed; inset: 0; pointer-events: none;
+            background:
+                radial-gradient(60vw 40vh at 100% 0%, rgba(32,128,200,.16), transparent 70%),
+                radial-gradient(50vw 40vh at 0% 100%, rgba(56,176,72,.14), transparent 70%);
         }
-        .umum[hidden] { display: none; }
-        .umum svg { width: 48px; height: 48px; color: #fff; }
-        .umum > span { display: grid; gap: 2px; }
-        .umum strong { display: block; font-family: var(--display); font-weight: 800; font-size: 1.35rem; line-height: 1.2; letter-spacing: .01em; }
-        .umum small { font-size: .95rem; font-weight: 600; line-height: 1.3; color: rgba(255,255,255,.95); }
-        .umum:hover:not(:disabled) { background: #0a5f94; }
-        .umum:active:not(:disabled) { transform: scale(.985); }
-        .umum:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+        .view-home .app { grid-template-columns: 1fr; position: relative; }
+        .view-home .side { display: none; }
+        .view-home .main { padding: clamp(18px, 3vh, 38px) clamp(24px, 4.5vw, 72px) clamp(14px, 2vh, 24px); gap: clamp(10px, 2vh, 24px); min-height: 100vh; }
+        .tb-logo, .tb-clock { display: none; }
+        .view-home .tb-logo { display: block; margin-right: auto; }
+        .tb-logo img { display: block; height: clamp(34px, 5.4vh, 58px); width: auto; }
+        .view-home .tb-clock { display: flex; flex-direction: column; align-items: flex-end; padding-left: 18px; border-left: 2px solid #c5d6e3; line-height: 1.1; }
+        .tb-clock .d { font-size: clamp(.9rem, 1.8vh, 1.1rem); color: var(--muted); font-weight: 600; }
+        .tb-clock .t { font-family: var(--display); font-weight: 700; font-size: clamp(1.7rem, 4vh, 2.5rem); color: var(--jec-navy); font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+        .view-home .lang { border-radius: 999px; box-shadow: 0 6px 16px -10px rgba(6,40,60,.5); border-color: #dbe6ee; }
+        .view-home .lang button { border-radius: 999px; }
+
+        #home { flex: 1; display: flex; flex-direction: column; gap: clamp(14px, 2.6vh, 30px); min-height: 0; }
+        .menu-title { margin: clamp(8px, 2vh, 28px) 0 0; font-family: var(--display); font-weight: 800; color: var(--jec-navy); line-height: 1.12; letter-spacing: -.01em; }
+        .menu-title span { display: block; }
+        .menu-title span:first-child { font-size: clamp(2.3rem, 6vh, 3.8rem); }
+        .menu-title span + span { font-size: clamp(1.4rem, 3.4vh, 2.2rem); font-weight: 600; color: #123b57; margin-top: 4px; }
+        .menu-bar { width: 72px; height: 6px; border-radius: 6px; background: #38b048; margin: clamp(10px, 1.8vh, 18px) 0 0; }
+        .menu-lead { margin: clamp(8px, 1.4vh, 14px) 0 0; color: var(--muted); font-size: clamp(1.05rem, 2.4vh, 1.45rem); }
+        .view-nik .menu-title { margin-top: 0; }
+        .view-nik .menu-title span:first-child { font-size: 2.3rem; font-weight: 600; }
+        .view-nik .menu-lead { font-size: 1.1rem; margin-top: 4px; }
+
+        .home-grid { flex: 1; min-height: 360px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: clamp(14px, 2.6vh, 30px); }
+        .card {
+            --g1: #0c8f93; --g2: #3cc2b4;
+            position: relative; overflow: hidden; isolation: isolate; text-align: left; cursor: pointer; color: #fff;
+            display: grid; grid-template-columns: auto 2px minmax(0, 1fr) auto; align-items: center; gap: clamp(16px, 2.4vw, 34px);
+            padding: 0 clamp(22px, 2.6vw, 40px); border-radius: 30px; min-height: 150px;
+            background: linear-gradient(135deg, var(--g1), var(--g2));
+            border: 2px solid rgba(255,255,255,.6);
+            box-shadow: 0 22px 40px -22px color-mix(in srgb, var(--g1) 85%, #000), 0 2px 0 rgba(255,255,255,.35) inset;
+            transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s;
+        }
+        .card.c2 { --g1: #0a5fc4; --g2: #2c93ee; }
+        .card.c3 { --g1: #5b3fd6; --g2: #8d72f2; }
+        .card.c4 { --g1: #e0700f; --g2: #f6a13e; }
+        .card::before {                                  /* kilau kaca di bagian atas */
+            content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+            background: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,0) 48%);
+        }
+        .card::after {                                   /* kilatan cahaya yang menyapu kartu saat disorot */
+            content: ""; position: absolute; top: -25%; bottom: -25%; left: -45%; width: 34%; z-index: 1; pointer-events: none;
+            background: linear-gradient(100deg, transparent, rgba(255,255,255,.5), transparent);
+            transform: skewX(-20deg); transition: left 0s;
+        }
+        .card .wave {                                    /* gelombang lembut di dasar kartu */
+            position: absolute; left: -10%; right: -10%; bottom: -46%; height: 80%; z-index: -1; pointer-events: none;
+            border-radius: 50%; background: rgba(255,255,255,.14); transform: translateX(-5%);
+            transition: transform 1.1s cubic-bezier(.22,1,.36,1);
+        }
+        .card:hover, .card:focus-visible { transform: translateY(-4px); box-shadow: 0 30px 46px -22px color-mix(in srgb, var(--g1) 90%, #000), 0 2px 0 rgba(255,255,255,.4) inset; }
+        .card:hover::after, .card:focus-visible::after { left: 125%; transition: left .95s cubic-bezier(.22,1,.36,1); }
+        .card:hover .wave, .card:focus-visible .wave { transform: translateX(7%); }
+        .card:active { transform: scale(.985); }
+        .card:focus-visible { outline: 4px solid var(--amber); outline-offset: 4px; }
+        .card .ico svg { display: block; width: clamp(78px, 12vh, 118px); height: clamp(78px, 12vh, 118px); filter: drop-shadow(0 10px 10px rgba(0,0,0,.22)); transition: transform .4s cubic-bezier(.22,1,.36,1); }
+        .card:hover .ico svg, .card:focus-visible .ico svg { animation: bob 1.5s ease-in-out infinite; }
+        @keyframes bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-8px) rotate(-3deg) scale(1.05); } }
+        .card .sep { width: 2px; height: 58%; background: rgba(255,255,255,.42); border-radius: 2px; }
+        .card strong { display: block; font-family: var(--display); font-weight: 800; font-size: clamp(1.7rem, 4.4vh, 2.8rem); line-height: 1.08; letter-spacing: -.005em; text-shadow: 0 2px 8px rgba(0,0,0,.16); }
+        .card small { display: block; margin-top: clamp(4px, 1vh, 10px); font-size: clamp(1rem, 2.3vh, 1.4rem); line-height: 1.35; font-weight: 500; color: rgba(255,255,255,.95); }
+        .card .go { width: clamp(46px, 6.4vh, 62px); height: clamp(46px, 6.4vh, 62px); border-radius: 50%; background: #fff; color: var(--g1); display: grid; place-items: center; box-shadow: 0 8px 16px -8px rgba(0,0,0,.4); transition: transform .3s cubic-bezier(.22,1,.36,1); }
+        .card .go svg { width: 46%; height: 46%; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+        .card:hover .go, .card:focus-visible .go { transform: translateX(6px) scale(1.08); }
+
+        .home-foot {
+            display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+            padding: clamp(10px, 1.6vh, 16px) clamp(18px, 2.4vw, 36px); border-radius: 999px;
+            background: rgba(255,255,255,.82); border: 1.5px solid #d6e5f0; color: #123b57; font-size: clamp(.95rem, 2vh, 1.2rem);
+            box-shadow: 0 10px 24px -18px rgba(6,40,60,.45);
+        }
+        .home-foot .l, .home-foot .r { display: flex; align-items: center; gap: 12px; }
+        .home-foot svg { width: 30px; height: 30px; flex: none; fill: none; stroke: var(--jec-blue); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .home-foot b { font-weight: 700; }
+        .home-foot .bar { width: 1.5px; height: 24px; background: #b9cddc; }
+        .ver-home { margin: 0; font-size: .72rem; color: #7d95a6; }
+        .view-bpjs .ver-home, .view-nik .ver-home { display: none; }
+        .back {
+            align-self: flex-start; display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; margin: 0 0 16px;
+            border: 2px solid var(--jec-navy); border-radius: 999px; background: #e3eef5; color: var(--jec-navy);
+            font-weight: 700; font-size: 1rem; cursor: pointer;
+        }
+        .back:hover:not(:disabled) { background: var(--jec-navy); color: #fff; }
+        .back:active:not(:disabled) { transform: scale(.97); }
+        .back:disabled { opacity: .4; cursor: not-allowed; }
+        .nik-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 32px; align-items: start; }
+        #nik {
+            width: 100%; height: 76px; padding: 0 18px; border-radius: 14px; border: 2px solid #b7791f; background: #fff;
+            font-family: var(--display); font-size: 2rem; letter-spacing: .08em; text-align: center; font-variant-numeric: tabular-nums;
+            box-shadow: 0 0 0 5px #fbf1de; color: var(--ink);
+        }
+        .nik-act { margin-top: 20px; display: flex; gap: 12px; }
+        .nik-act button { height: 60px; padding: 0 30px; border-radius: 16px; font-weight: 600; font-size: 1.1rem; cursor: pointer; border: 2px solid #b7791f; }
+        #nikgo { background: #b7791f; color: #fff; }
+        #nikgo:disabled { opacity: .4; cursor: not-allowed; }
+        #nikcancel { background: #fff; color: #b7791f; }
+        #nikmsg { display: none; margin-top: 18px; padding: 16px 18px; border-radius: 16px; background: var(--info-bg); color: var(--teal); }
+        #nikmsg.err { background: var(--err-bg); color: var(--err); }
+        @media (max-width: 1040px) { .nik-grid { grid-template-columns: 1fr; } }
+        /* Layar potret (atau sempit): kartu ditumpuk satu kolom, ukuran huruf mengikuti lebar layar */
+        @media (orientation: portrait), (max-width: 900px) {
+            .home-grid { grid-template-columns: 1fr; grid-template-rows: repeat(4, minmax(130px, 1fr)); min-height: 0; }
+            .card strong { font-size: clamp(1.6rem, 4.6vw, 2.6rem); }
+            .card small { font-size: clamp(1rem, 2.6vw, 1.35rem); }
+            .card .ico svg { width: clamp(72px, 14vw, 120px); height: clamp(72px, 14vw, 120px); }
+            .menu-title span:first-child { font-size: clamp(2.2rem, 7vw, 3.6rem); }
+            .menu-title span + span { font-size: clamp(1.2rem, 3.6vw, 2rem); }
+            .tb-logo img { height: clamp(34px, 5vw, 54px); }
+            .home-foot { border-radius: 28px; }
+        }
+        @media (max-width: 520px) { .view-home .tb-clock { display: none; } .card { gap: 14px; padding: 0 18px; } .card .go { display: none; } }
         #donebtn {
             display: none; margin-top: 14px; width: 100%; height: 64px; border-radius: 16px; cursor: pointer;
             border: 2px solid var(--ok); background: var(--ok); color: #fff; font-weight: 700; font-size: 1.2rem;
@@ -221,7 +364,7 @@
         }
     </style>
 </head>
-<body>
+<body class="view-home">
 <div class="app">
 
     <aside class="side">
@@ -245,20 +388,100 @@
 
     <main class="main">
         <div class="topbar">
+            <div class="tb-logo"><img src="{{ asset('images/jec-logo.png') }}" width="1200" height="342" alt="Logo JEC Eye Hospital and Clinics"></div>
             <span class="badge-test" id="badge-test" data-t="fake" hidden></span>
             <div class="lang" role="group" aria-label="Bahasa / Language">
                 <button type="button" data-lang="id" aria-pressed="true">ID</button>
                 <button type="button" data-lang="en" aria-pressed="false">EN</button>
             </div>
+            <div class="tb-clock" aria-live="off"><span class="t" id="clk-t">--:--</span><span class="d" id="clk-d"></span></div>
         </div>
+
+        <!-- MENU DEPAN -->
+        <section id="home" aria-labelledby="home-h">
+            <div>
+                <h2 class="menu-title" id="home-h"><span data-t="home_h">Selamat Datang</span> <span data-t="home_h2">di Anjungan Pendaftaran Mandiri JEC</span></h2>
+                <div class="menu-bar" aria-hidden="true"></div>
+                <p class="menu-lead" data-t="home_lead">Silakan pilih layanan yang Anda butuhkan</p>
+            </div>
+            <div class="home-grid">
+                <button type="button" class="card c1" data-go="bpjs">
+                    <span class="wave"></span>
+                    <span class="ico"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(-12 60 60)"><rect x="14" y="28" width="92" height="62" rx="9" fill="#fff"/><circle cx="33" cy="46" r="7.5" fill="#2080c8"/><rect x="45" y="42" width="48" height="7" rx="3.5" fill="#2080c8"/><rect x="22" y="62" width="76" height="7" rx="3.5" fill="#cfe1f5"/><rect x="22" y="75" width="40" height="6" rx="3" fill="#cfe1f5"/></g><path d="M12 94C44 108 82 98 110 70" fill="none" stroke="#38b048" stroke-width="9" stroke-linecap="round"/></svg></span>
+                    <span class="sep"></span>
+                    <span><strong data-t="c1t">BPJS</strong><small data-t="c1d">Pendaftaran pasien dengan jaminan BPJS</small></span>
+                    <span class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>
+                </button>
+                <button type="button" class="card c2" data-go="umum">
+                    <span class="wave"></span>
+                    <span class="ico"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="46" y="14" width="58" height="74" rx="8" fill="#fff" transform="rotate(8 75 51)"/><circle cx="66" cy="38" r="7.5" fill="#12a39a"/><rect x="78" y="34" width="20" height="6" rx="3" fill="#bfe6e2" transform="rotate(8 88 37)"/><rect x="60" y="56" width="38" height="6" rx="3" fill="#bfe6e2" transform="rotate(8 79 59)"/><rect x="58" y="68" width="30" height="6" rx="3" fill="#bfe6e2" transform="rotate(8 73 71)"/><path d="M30 48l26 10v24c0 15-12 23-26 29C16 105 4 97 4 82V58z" fill="#38b048" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M30 68v26M17 81h26" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg></span>
+                    <span class="sep"></span>
+                    <span><strong data-t="c2t">Umum / Asuransi</strong><small data-t="c2d">Pendaftaran pasien umum atau menggunakan asuransi</small></span>
+                    <span class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>
+                </button>
+                <button type="button" class="card c3" data-go="janji">
+                    <span class="wave"></span>
+                    <span class="ico"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="10" y="24" width="86" height="78" rx="10" fill="#fff"/><path d="M10 34a10 10 0 0 1 10-10h66a10 10 0 0 1 10 10v10H10z" fill="#cfc4f7"/><rect x="29" y="12" width="8" height="24" rx="4" fill="#fff" stroke="#8f7cf0" stroke-width="2.5"/><rect x="54" y="12" width="8" height="24" rx="4" fill="#fff" stroke="#8f7cf0" stroke-width="2.5"/><rect x="79" y="12" width="8" height="24" rx="4" fill="#fff" stroke="#8f7cf0" stroke-width="2.5"/><g fill="#d9d1fa"><rect x="22" y="54" width="17" height="14" rx="3"/><rect x="45" y="54" width="17" height="14" rx="3"/><rect x="68" y="54" width="17" height="14" rx="3"/><rect x="22" y="76" width="17" height="14" rx="3"/><rect x="45" y="76" width="17" height="14" rx="3"/></g><circle cx="88" cy="90" r="22" fill="#38b048" stroke="#fff" stroke-width="5"/><path d="M78 90l8 8 14-16" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="sep"></span>
+                    <span><strong data-t="c3t">Janji Temu</strong><small data-t="c3d">Konfirmasi dan pendaftaran sesuai jadwal kunjungan Anda</small></span>
+                    <span class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>
+                </button>
+                <button type="button" class="card c4" data-go="nik">
+                    <span class="wave"></span>
+                    <span class="ico"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(-8 56 56)"><rect x="8" y="28" width="88" height="62" rx="9" fill="#fff"/><circle cx="33" cy="50" r="8.5" fill="#2080c8"/><path d="M18 78c2-11 8-15 15-15s13 4 15 15z" fill="#2080c8"/><rect x="58" y="44" width="30" height="7" rx="3.5" fill="#7fb4ea"/><rect x="58" y="58" width="22" height="7" rx="3.5" fill="#cfe1f5"/></g><circle cx="90" cy="90" r="22" fill="#38b048" stroke="#fff" stroke-width="5"/><path d="M90 78v24M78 90h24" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg></span>
+                    <span class="sep"></span>
+                    <span><strong data-t="c4t">Pasien Baru</strong><small data-t="c4d">Pendaftaran pertama kali di JEC</small></span>
+                    <span class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>
+                </button>
+            </div>
+            <div class="home-foot">
+                <span class="l"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 .9-1 1.700M12 17h.01"/></svg><b data-t="foot_b">Butuh Bantuan?</b><i class="bar"></i><span data-t="foot_t">Silakan hubungi petugas JEC di area ini.</span></span>
+                <span class="r"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5.500a1.500 1.500 0 0 1 3 0V11m0-1.500a1.500 1.500 0 0 1 3 0V11m0-.5a1.500 1.500 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.700L4 14.500a1.500 1.500 0 0 1 2.400-1.700L9 15"/></svg><span data-t="foot_touch">Sentuh layar untuk memilih layanan</span></span>
+            </div>
+            <p class="ver-home">web v{{ config('services.anjungan.version') }} &middot; <span id="exever2">exe &ndash;</span></p>
+        </section>
+
+        <!-- PASIEN BARU: cari data lewat NIK KTP -->
+        <section id="nikview" aria-labelledby="nik-h">
+            <button type="button" class="back" data-go="home" data-t="back_menu">&larr; Kembali ke menu</button>
+            <h2 class="menu-title" id="nik-h" data-t="nik_h">Pasien baru</h2>
+            <p class="menu-lead" data-t="nik_lead">Masukkan 16 digit NIK pada KTP Anda.</p>
+            <div class="nik-grid" style="margin-top:22px">
+                <div>
+                    <input id="nik" type="text" inputmode="none" maxlength="16" autocomplete="off" data-t-ph="nik_ph" placeholder="NIK KTP" data-t-aria="nik_aria" aria-label="NIK KTP, 16 digit">
+                    <div class="count" id="nikcount"><span data-t="nik_hint">Data Anda dicari di sistem JEC.</span><strong id="nikn">0 / 16</strong></div>
+                    <div id="nikmsg" role="status" aria-live="polite"></div>
+                    <div class="nik-act">
+                        <button type="button" id="nikgo" data-t="nik_go" disabled>Cari data saya</button>
+                        <button type="button" id="nikcancel" data-go="home" data-t="cancel">Batal</button>
+                    </div>
+                </div>
+                <div class="keypad" id="nikpad">
+                    <button type="button" class="nkey" data-k="1">1</button>
+                    <button type="button" class="nkey" data-k="2">2</button>
+                    <button type="button" class="nkey" data-k="3">3</button>
+                    <button type="button" class="nkey" data-k="4">4</button>
+                    <button type="button" class="nkey" data-k="5">5</button>
+                    <button type="button" class="nkey" data-k="6">6</button>
+                    <button type="button" class="nkey" data-k="7">7</button>
+                    <button type="button" class="nkey" data-k="8">8</button>
+                    <button type="button" class="nkey" data-k="9">9</button>
+                    <button type="button" class="nkey fn" data-k="clear" data-t="clear">Hapus semua</button>
+                    <button type="button" class="nkey" data-k="0">0</button>
+                    <button type="button" class="nkey fn" data-k="back" data-t="back">Hapus</button>
+                </div>
+            </div>
+        </section>
+
         <div class="panels">
 
             <section class="panel" aria-labelledby="h-nomor">
+                <button type="button" class="back" data-go="home" data-t="back_menu">&larr; Kembali ke menu</button>
                 <h2 id="h-nomor" data-t="h_nomor">Nomor kartu BPJS</h2>
                 <p class="hint" data-t="hint_nomor">Nomor tertera di kartu BPJS atau aplikasi Mobile JKN.</p>
 
                 <div class="display">
-                    <input id="noka" type="text" inputmode="none" maxlength="13" autocomplete="off"
+                    <input id="noka" type="text" inputmode="none" maxlength="16" autocomplete="off"
                            placeholder="Ketuk angka di bawah" data-t-ph="ph" data-t-aria="noka_aria" aria-label="Nomor kartu BPJS, 13 digit">
                 </div>
                 <div class="count" id="count"><span id="count-hint">Isi 13 digit angka</span><strong id="count-n">0 / 13</strong></div>
@@ -309,16 +532,16 @@
                 </div>
 
                 <div id="status" role="status" aria-live="polite"></div>
+                <div id="hintbox" role="status" aria-live="polite">
+                    <strong id="hint-t"></strong>
+                    <ul id="hint-list"></ul>
+                    <button type="button" id="helpbtn" data-t="help_btn">Minta bantuan petugas</button>
+                    <p id="helpmsg"></p>
+                </div>
                 <button type="button" id="donebtn" data-t="done_btn">Saya sudah selesai</button>
                 <button type="button" id="sep" data-t="sep">Lanjut ke pendaftaran</button>
                 <button type="button" id="again" data-t="again">Pasien berikutnya</button>
             </section>
-            <button type="button" class="umum" id="umum" hidden>
-                <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="24" cy="16" r="7"/><path d="M10 40c0-8 6-13 14-13s14 5 14 13"/>
-                </svg>
-                <span><strong data-t="umum_t">Pasien umum atau asuransi</strong><small data-t="umum_d">Tanpa nomor BPJS</small></span>
-            </button>
             </div>
         </div>
 
@@ -334,9 +557,30 @@
     <div class="bar2">
         <strong id="sepframe-title" data-t="frame_title">Pendaftaran Mandiri</strong>
         <span class="left" id="sepleft"></span>
-        <button type="button" id="sepdone" data-t="frame_done">Selesai</button>
+        <button type="button" id="sepdone" data-t="frame_done">Kembali ke Menu</button>
     </div>
     <iframe id="sepiframe" title="Pendaftaran Mandiri" src="about:blank"></iframe>
+    <div id="framefail" role="alert">
+        <div class="ff">
+            <h3 data-t="ff_t">Halaman pendaftaran belum bisa dibuka</h3>
+            <p data-t="ff_d">Koneksi ke layanan pendaftaran terputus. Silakan coba lagi, atau hubungi petugas pendaftaran.</p>
+            <button type="button" id="ffretry" data-t="ff_retry">Coba lagi</button>
+        </div>
+    </div>
+</div>
+<div id="pindlg" role="dialog" aria-modal="true" aria-labelledby="pin-h">
+    <div class="pinbox">
+        <h3 id="pin-h" data-t="pin_t">PIN petugas</h3>
+        <input id="pin" type="password" inputmode="none" readonly autocomplete="off" aria-label="PIN petugas">
+        <div id="pinmsg" role="alert"></div>
+        <div class="keypad" id="pinpad">
+            <button type="button" class="nkey" data-p="1">1</button><button type="button" class="nkey" data-p="2">2</button><button type="button" class="nkey" data-p="3">3</button>
+            <button type="button" class="nkey" data-p="4">4</button><button type="button" class="nkey" data-p="5">5</button><button type="button" class="nkey" data-p="6">6</button>
+            <button type="button" class="nkey" data-p="7">7</button><button type="button" class="nkey" data-p="8">8</button><button type="button" class="nkey" data-p="9">9</button>
+            <button type="button" class="nkey fn" data-p="clear" data-t="clear">Hapus semua</button><button type="button" class="nkey" data-p="0">0</button><button type="button" class="nkey fn" data-p="back" data-t="back">Hapus</button>
+        </div>
+        <button type="button" id="pincancel" data-t="cancel">Batal</button>
+    </div>
 </div>
 <div id="idlebar" role="alert"></div>
 
@@ -346,14 +590,16 @@
 
     // Versi program JEC Biometrik (exe), dibaca dari /health; "exe -" bila program belum berjalan.
     async function showExeVersion() {
-        const el = document.getElementById('exever');
+        const els = [document.getElementById('exever'), document.getElementById('exever2')];
+        let txt;
         try {
             const r = await fetch(BIO + '/health', {cache: 'no-store'});
             const j = await r.json();
-            el.textContent = 'exe v' + (j.version || '?');
+            txt = 'exe v' + (j.version || '?');
         } catch (e) {
-            el.textContent = 'exe \u2013';
+            txt = 'exe \u2013';
         }
+        els.forEach(el => { if (el) el.textContent = txt; });
     }
     showExeVersion();
     setInterval(showExeVersion, 30000);
@@ -365,18 +611,18 @@
         id: {
             title: 'Anjungan Pendaftaran Mandiri JEC Eye Hospital and Clinics',
             sub: 'Verifikasi peserta BPJS Kesehatan',
-            s1t: 'Masukkan nomor', s1d: 'Nomor kartu BPJS 13 digit',
+            s1t: 'Masukkan nomor', s1d: 'Nomor BPJS 13 digit atau NIK 16 digit',
             s2t: 'Pilih verifikasi', s2d: 'Wajah atau sidik jari',
             s3t: 'Lakukan verifikasi', s3d: 'Ikuti petunjuk di layar',
             help: 'Butuh bantuan? Hubungi petugas pendaftaran.',
             steps_aria: 'Langkah pendaftaran',
             fake: 'MODE UJI: hasil ini bukan data BPJS',
-            h_nomor: 'Nomor kartu BPJS',
-            hint_nomor: 'Ketik nomor di kartu BPJS atau aplikasi Mobile JKN, atau pindai barcode/QR kartu dengan alat pemindai.',
+            h_nomor: 'Nomor BPJS atau NIK KTP',
+            hint_nomor: 'Ketik 13 digit nomor kartu BPJS (kartu atau aplikasi Mobile JKN), atau 16 digit NIK pada KTP. Bisa juga pindai barcode/QR kartu.',
             ph: 'Ketuk angka di bawah',
-            noka_aria: 'Nomor kartu BPJS, 13 digit',
+            noka_aria: 'Nomor BPJS 13 digit atau NIK 16 digit',
             clear: 'Hapus semua', back: 'Hapus', back_aria: 'Hapus satu angka',
-            count_hint: 'Isi 13 digit angka', count_full: 'Nomor lengkap',
+            count_hint: 'Isi 13 digit (BPJS) atau 16 digit (NIK)', count_full: 'Nomor BPJS lengkap', count_full_nik: 'NIK lengkap',
             h_metode: 'Cara verifikasi', hint_metode: 'Pilih satu setelah nomor lengkap.',
             face: 'Verifikasi wajah', face_d: 'Hadapkan wajah ke kamera',
             finger: 'Verifikasi sidik jari', finger_d: 'Letakkan jari di alat pemindai',
@@ -387,10 +633,31 @@
             done_btn: 'Lanjut ke pendaftaran',
             after_start_manual: 'Setelah siap, ikuti petunjuk verifikasi di layar. Tekan "Lanjut ke pendaftaran" setelah verifikasi selesai.',
             ready_manual: 'Siap. Lakukan verifikasi sekarang, lalu tekan "Lanjut ke pendaftaran".',
-            umum_t: 'Pasien umum atau asuransi', umum_d: 'Tanpa nomor BPJS',
-            frame_title: 'Pendaftaran Mandiri', frame_done: 'Selesai',
+            home_h: 'Selamat Datang', home_h2: 'di Anjungan Pendaftaran Mandiri JEC', home_lead: 'Silakan pilih layanan yang Anda butuhkan',
+            c1t: 'BPJS', c1d: 'Pendaftaran pasien dengan jaminan BPJS',
+            c2t: 'Umum / Asuransi', c2d: 'Pendaftaran pasien umum atau menggunakan asuransi',
+            c3t: 'Janji Temu', c3d: 'Konfirmasi dan pendaftaran sesuai jadwal kunjungan Anda',
+            c4t: 'Pasien Baru', c4d: 'Pendaftaran pertama kali di JEC',
+            foot_b: 'Butuh Bantuan?', foot_t: 'Silakan hubungi petugas JEC di area ini.', foot_touch: 'Sentuh layar untuk memilih layanan',
+            back_menu: '← Kembali ke menu', cancel: 'Batal',
+            pin_t: 'PIN petugas', pin_salah: 'PIN salah. Coba lagi.',
+            ff_t: 'Halaman pendaftaran belum bisa dibuka', ff_d: 'Koneksi ke layanan pendaftaran terputus. Silakan coba lagi, atau hubungi petugas pendaftaran.', ff_retry: 'Coba lagi',
+            help_btn: 'Minta bantuan petugas', help_ok: 'Permintaan bantuan sudah dicatat. Silakan hubungi petugas pendaftaran di area ini.',
+            hint_face0: 'Belum berhasil? Coba tips berikut:', hint_face1: 'Wajah belum dikenali. Coba lagi dengan tips berikut:',
+            hint_finger0: 'Belum berhasil? Coba tips berikut:', hint_finger1: 'Sidik jari belum terbaca. Coba lagi dengan tips berikut:',
+            hint_urgent: 'Belum juga berhasil? Petugas siap membantu Anda.',
+            tip_face1: 'Lepas masker, topi, dan kacamata gelap.', tip_face2: 'Hadap lurus ke kamera, berjarak sekitar satu lengan.',
+            tip_face3: 'Pastikan wajah terkena cahaya dan tidak membelakangi lampu.', tip_face4: 'Posisikan wajah di dalam bingkai, lalu diam sejenak.',
+            tip_finger1: 'Bersihkan dan keringkan jari Anda.', tip_finger2: 'Tempelkan seluruh ujung jari pada pemindai dan jangan bergeser.',
+            tip_finger3: 'Bila belum terbaca, coba jari yang lain.',
+            nik_h: 'Pasien baru', nik_lead: 'Masukkan 16 digit NIK pada KTP Anda.',
+            nik_ph: 'NIK KTP', nik_aria: 'NIK KTP, 16 digit',
+            nik_hint: 'Data Anda dicari di sistem JEC.', nik_go: 'Cari data saya',
+            nik_belum: 'Pencarian data pasien belum tersedia di anjungan ini. Mohon hubungi petugas pendaftaran.',
+            url_kosong: 'Tujuan pendaftaran belum diatur. Mohon hubungi petugas.',
+            frame_title: 'Pendaftaran Mandiri', frame_done: 'Kembali ke Menu',
             frame_left: 'Sisa waktu {m}:{s}',
-            frame_warn: 'Sesi berakhir dalam {n} detik. Tekan Selesai bila sudah selesai.',
+            frame_warn: 'Sesi berakhir dalam {n} detik. Tekan Kembali ke Menu bila sudah selesai.',
             running: 'Menjalankan {label}...',
             load_prep: '{label} {state} ({s} dtk). Mohon tunggu, jangan sentuh layar atau keyboard.',
             load_almost: '{label} hampir siap. Mohon tunggu sebentar.',
@@ -409,29 +676,30 @@
             e01: 'Alat verifikasi di komputer ini belum siap. Mohon hubungi petugas.',
             e02: 'Komputer ini belum diizinkan memakai alat verifikasi. Mohon hubungi petugas.',
             e03: 'Alat verifikasi sedang dipakai. Tunggu sebentar, lalu coba lagi.',
-            e04: 'Nomor kartu tidak valid. Periksa kembali 13 digit angkanya.',
+            e04: 'Nomor tidak valid. Periksa kembali: 13 digit untuk BPJS atau 16 digit untuk NIK.',
             e05: 'Aplikasi verifikasi gagal dibuka. Silakan coba lagi. Bila tetap gagal, hubungi petugas.',
             e06: 'Waktu verifikasi habis (3 menit). Silakan mulai lagi atau hubungi petugas.',
             e07: 'Layanan BPJS sedang tidak dapat dihubungi. Mohon hubungi petugas.',
             e08: 'Layanan verifikasi belum disiapkan. Mohon hubungi petugas.',
             e10: 'Kode kartu tidak dikenali. Pindai ulang kartu, atau ketik nomornya.',
+            e11: 'Program verifikasi di komputer ini belum mendukung NIK. Mohon hubungi petugas, atau gunakan nomor BPJS.',
             e99: 'Terjadi gangguan. Mohon hubungi petugas.',
         },
         en: {
             title: 'JEC Eye Hospital and Clinics Self-Registration Kiosk',
             sub: 'BPJS Kesehatan member verification',
-            s1t: 'Enter number', s1d: '13-digit BPJS card number',
+            s1t: 'Enter number', s1d: '13-digit BPJS or 16-digit NIK',
             s2t: 'Choose verification', s2d: 'Face or fingerprint',
             s3t: 'Verify', s3d: 'Follow the on-screen guide',
             help: 'Need help? Please ask the registration staff.',
             steps_aria: 'Registration steps',
             fake: 'TEST MODE: this result is not BPJS data',
-            h_nomor: 'BPJS card number',
-            hint_nomor: 'Type the number on your BPJS card or Mobile JKN app, or scan the card barcode/QR with the scanner.',
+            h_nomor: 'BPJS number or NIK (ID card)',
+            hint_nomor: 'Type the 13-digit BPJS card number (card or Mobile JKN app) or the 16-digit NIK on your ID card. You can also scan the card barcode/QR.',
             ph: 'Tap the digits below',
-            noka_aria: 'BPJS card number, 13 digits',
+            noka_aria: 'BPJS number 13 digits or NIK 16 digits',
             clear: 'Clear all', back: 'Delete', back_aria: 'Delete one digit',
-            count_hint: 'Enter 13 digits', count_full: 'Number complete',
+            count_hint: 'Enter 13 digits (BPJS) or 16 digits (NIK)', count_full: 'BPJS number complete', count_full_nik: 'NIK complete',
             h_metode: 'Verification method', hint_metode: 'Choose one after the number is complete.',
             face: 'Face verification', face_d: 'Face the camera',
             finger: 'Fingerprint verification', finger_d: 'Place your finger on the scanner',
@@ -442,10 +710,31 @@
             done_btn: 'Continue to registration',
             after_start_manual: 'When it is ready, follow the on-screen instructions. Press "Continue to registration" when verification is done.',
             ready_manual: 'Ready. Please verify now, then press "Continue to registration".',
-            umum_t: 'Private or insurance patient', umum_d: 'No BPJS number needed',
-            frame_title: 'Self Registration', frame_done: 'Done',
+            home_h: 'Welcome', home_h2: 'to the JEC Self-Registration Kiosk', home_lead: 'Please choose the service you need',
+            c1t: 'BPJS', c1d: 'Registration for patients with BPJS coverage',
+            c2t: 'Private / Insurance', c2d: 'Registration for private-pay or insured patients',
+            c3t: 'Appointment', c3d: 'Confirm and register for your scheduled visit',
+            c4t: 'New Patient', c4d: 'First-time registration at JEC',
+            foot_b: 'Need help?', foot_t: 'Please ask the JEC staff in this area.', foot_touch: 'Touch the screen to choose a service',
+            back_menu: '← Back to menu', cancel: 'Cancel',
+            pin_t: 'Staff PIN', pin_salah: 'Wrong PIN. Try again.',
+            ff_t: 'The registration page cannot be opened', ff_d: 'The connection to the registration service is down. Please try again, or ask the registration staff.', ff_retry: 'Try again',
+            help_btn: 'Ask staff for help', help_ok: 'Your request for help has been noted. Please ask the registration staff in this area.',
+            hint_face0: 'Not working yet? Try these tips:', hint_face1: 'Your face was not recognised. Try again with these tips:',
+            hint_finger0: 'Not working yet? Try these tips:', hint_finger1: 'Your fingerprint was not read. Try again with these tips:',
+            hint_urgent: 'Still not working? Our staff are ready to help.',
+            tip_face1: 'Remove your mask, cap, and sunglasses.', tip_face2: 'Face the camera straight on, about an arm\'s length away.',
+            tip_face3: 'Make sure your face is lit and you are not standing against a light.', tip_face4: 'Place your face inside the frame and hold still for a moment.',
+            tip_finger1: 'Clean and dry your finger.', tip_finger2: 'Press your whole fingertip on the scanner and do not slide it.',
+            tip_finger3: 'If it still fails, try a different finger.',
+            nik_h: 'New patient', nik_lead: 'Enter the 16 digits of the NIK on your ID card.',
+            nik_ph: 'NIK (ID card)', nik_aria: 'NIK, 16 digits',
+            nik_hint: 'Your data is looked up in the JEC system.', nik_go: 'Find my data',
+            nik_belum: 'Patient lookup is not available on this kiosk yet. Please ask the registration staff.',
+            url_kosong: 'The registration destination is not set. Please contact the staff.',
+            frame_title: 'Self Registration', frame_done: 'Back to Menu',
             frame_left: 'Time left {m}:{s}',
-            frame_warn: 'The session ends in {n} seconds. Press Done when you have finished.',
+            frame_warn: 'The session ends in {n} seconds. Press Back to Menu when you have finished.',
             running: 'Starting {label}...',
             load_prep: '{label} {state} ({s} s). Please wait and do not touch the screen or keyboard.',
             load_almost: '{label} is almost ready. Please wait a moment.',
@@ -463,12 +752,13 @@
             e01: 'The verification tool on this computer is not ready. Please contact the staff.',
             e02: 'This computer is not allowed to use the verification tool. Please contact the staff.',
             e03: 'The verification tool is in use. Please wait a moment and try again.',
-            e04: 'The card number is not valid. Please check the 13 digits.',
+            e04: 'The number is not valid. Check it: 13 digits for BPJS or 16 digits for NIK.',
             e05: 'The verification app could not be opened. Please try again. If it keeps failing, contact the staff.',
             e06: 'Verification timed out (3 minutes). Please start again or contact the staff.',
             e07: 'The BPJS service cannot be reached right now. Please contact the staff.',
             e08: 'The verification service has not been set up. Please contact the staff.',
             e10: 'The card code was not recognised. Scan the card again, or type the number.',
+            e11: 'The verification program on this computer does not support NIK yet. Please contact the staff, or use the BPJS number.',
             e99: 'Something went wrong. Please contact the staff.',
         },
     };
@@ -481,7 +771,6 @@
     const againEl = document.getElementById('again');
     const sepEl = document.getElementById('sep');
     const doneBtn = document.getElementById('donebtn');
-    const umumBtn = document.getElementById('umum');
     const MANUAL = CFG.verifyMode !== 'vclaim';
     const idleEl = document.getElementById('idlebar');
     const countEl = document.getElementById('count');
@@ -510,7 +799,8 @@
     let lastAct = Date.now();
     const touch = () => { lastAct = Date.now(); };
 
-    const valid = () => /^\d{13}$/.test(nokaEl.value);
+    // 13 digit = nomor kartu BPJS, 16 digit = NIK KTP
+    const valid = () => /^(\d{13}|\d{16})$/.test(nokaEl.value);
 
     // ---------------------------------------------------------------- Pesan status
     let st = null;                                   // {key, cls, vars, code}: disimpan agar ikut berganti bahasa
@@ -551,17 +841,18 @@
         const n = nokaEl.value.length;
         const locked = busy || !!loader || phase !== 'input';
 
-        countN.textContent = n + ' / 13';
-        countEl.classList.toggle('full', n === 13);
-        countHint.textContent = t(n === 13 ? 'count_full' : 'count_hint');
+        nokaEl.classList.toggle('long', n > 13);
+        countN.textContent = n + ' / ' + (n > 13 ? 16 : 13);
+        countEl.classList.toggle('full', n === 13 || n === 16);
+        countHint.textContent = t(n === 13 ? 'count_full' : (n === 16 ? 'count_full_nik' : 'count_hint'));
 
         nokaEl.readOnly = locked;
         keyBtns.forEach(k => k.disabled = locked);
         openBtns.forEach(b => b.disabled = !valid() || locked);
         stopBtns.forEach(b => b.disabled = busy);
+        document.querySelectorAll('.panel .back').forEach(b => b.disabled = locked);
         doneBtn.style.display = (MANUAL && phase === 'verify') ? 'block' : 'none';
         doneBtn.disabled = !!loader || busy;           // aktif setelah aplikasi siap
-        umumBtn.disabled = locked;
 
         let active = 1;
         if (phase === 'verify') active = 3;
@@ -580,13 +871,13 @@
         let v = nokaEl.value;
         if (k === 'clear') v = '';
         else if (k === 'back') v = v.slice(0, -1);
-        else if (v.length < 13) v += k;
+        else if (v.length < 16) v += k;
         nokaEl.value = v;
         hideStatus(); touch(); refresh();
     }
     keyBtns.forEach(k => k.addEventListener('click', () => typeKey(k.dataset.key)));
     nokaEl.addEventListener('input', () => {
-        nokaEl.value = nokaEl.value.replace(/\D/g, '').slice(0, 13);
+        nokaEl.value = nokaEl.value.replace(/\D/g, '').slice(0, 16);
         touch(); refresh();
     });
 
@@ -595,15 +886,16 @@
     // Rentetan cepat (>= 3 karakter berjarak <= 40 md) diperlakukan sebagai hasil pindai, bukan ketikan orang.
     let sb = '', sLast = 0, sFast = 0;
     function handleScan(raw) {
-        const m = raw.match(/(?<!\d)\d{13}(?!\d)/);              // QR boleh berisi teks lain di sekitar nomor
-        const noka = m ? m[0] : (raw.replace(/\D/g, '').length === 13 ? raw.replace(/\D/g, '') : null);
+        const m = raw.match(/(?<!\d)(?:\d{16}|\d{13})(?!\d)/);              // QR boleh berisi teks lain di sekitar nomor
+        const digits = raw.replace(/\D/g, '');
+        const noka = m ? m[0] : ((digits.length === 13 || digits.length === 16) ? digits : null);
         if (!noka) { fail('E10', 'isi pindaian: ' + raw.slice(0, 40)); return; }
         nokaEl.value = noka;
         show('scanned', 'ok');
         refresh();
     }
     document.addEventListener('keydown', e => {
-        if (phase !== 'input' || busy || loader) return;
+        if (view !== 'bpjs' || phase !== 'input' || busy || loader) return;
         if (e.ctrlKey || e.altKey || e.metaKey) return;
         const now = performance.now();
         if (e.key === 'Enter') {
@@ -691,18 +983,36 @@
     const frameEl = document.getElementById('sepframe');
     const iframeEl = document.getElementById('sepiframe');
     const leftEl = document.getElementById('sepleft');
-    let frameTimer = null;
+    let frameTimer = null, frameUrl = '';
+    const failEl = document.getElementById('framefail');
+    // Cek dulu apakah layanan pendaftaran terjangkau; bila tidak, tampilkan pesan, bukan layar putih.
+    async function reachable(url) {
+        const c = new AbortController(), to = setTimeout(() => c.abort(), 8000);
+        try { await fetch(url, { mode: 'no-cors', cache: 'no-store', signal: c.signal }); return true; }
+        catch (e) { return false; }
+        finally { clearTimeout(to); }
+    }
+    async function loadFrame(url) {
+        failEl.style.display = 'none'; iframeEl.style.display = 'block'; iframeEl.src = 'about:blank';
+        const ok = await reachable(url);
+        if (frameUrl !== url || frameEl.style.display !== 'flex') return;       // sudah ditutup atau berganti
+        if (ok) iframeEl.src = url;
+        else { iframeEl.style.display = 'none'; failEl.style.display = 'grid'; }
+    }
+    document.getElementById('ffretry').addEventListener('click', () => { if (frameUrl) loadFrame(frameUrl); });
 
     function closeFrame() {
         if (frameTimer) { clearInterval(frameTimer); frameTimer = null; }
         frameEl.style.display = 'none';
+        frameUrl = ''; failEl.style.display = 'none'; iframeEl.style.display = 'block';
         iframeEl.src = 'about:blank';                              // kosongkan sesi pasien di dalam bingkai
         resetAll();
     }
     function openFrame(url) {
         phase = 'frame'; refresh(); hideIdle();
-        iframeEl.src = url;
+        frameUrl = url;
         frameEl.style.display = 'flex';
+        loadFrame(url);
         const end = Date.now() + CFG.sepMax * 1000;
         const tick = () => {
             const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
@@ -757,7 +1067,41 @@
     }
 
     // ---------------------------------------------------------------- Auto-close: cek vClaim via Laravel
+    // Petunjuk saat verifikasi belum berhasil: muncul setelah ada penolakan (fails) atau 45 detik tanpa hasil.
+    const hintBox = document.getElementById('hintbox');
+    let readyAt = 0, helpSent = false, lastFails = 0;
+    function hideHint() { hintBox.style.display = 'none'; hintBox.classList.remove('urgent'); readyAt = 0; helpSent = false; document.getElementById('helpmsg').textContent = ''; document.getElementById('helpbtn').disabled = false; }
+    function hintTick(d) {
+        if (phase !== 'verify' || d.state !== 'ready') { hintBox.style.display = 'none'; return; }
+        if (!readyAt) readyAt = Date.now();
+        const fails = d.fails || 0, waited = (Date.now() - readyAt) / 1000;
+        lastFails = fails;
+        if (!fails && waited < 45) { hintBox.style.display = 'none'; return; }
+        const face = currentStop ? currentStop === 'stop-frista' : true;
+        const kind = face ? 'face' : 'finger';
+        const tips = face ? ['tip_face1', 'tip_face2', 'tip_face3', 'tip_face4'] : ['tip_finger1', 'tip_finger2', 'tip_finger3'];
+        const urgent = fails >= 3 || waited >= 100;
+        document.getElementById('hint-t').textContent = t(urgent ? 'hint_urgent' : 'hint_' + kind + (fails ? '1' : '0'));
+        const ul = document.getElementById('hint-list');
+        ul.innerHTML = '';
+        tips.forEach(k => { const li = document.createElement('li'); li.textContent = t(k); ul.appendChild(li); });
+        hintBox.classList.toggle('urgent', urgent);
+        hintBox.style.display = 'block';
+    }
+    document.getElementById('helpbtn').addEventListener('click', async () => {
+        if (helpSent) return;
+        helpSent = true; document.getElementById('helpbtn').disabled = true;
+        const tok = document.querySelector('meta[name="csrf-token"]');
+        try {
+            await fetch(@json(url('/biometrik/bantuan')), { method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': tok ? tok.content : '' },
+                body: JSON.stringify({ metode: currentStop === 'stop-finger' ? 'sidik jari' : 'wajah', gagal: lastFails }) });
+        } catch (e) { /* tetap beri tahu pasien untuk menemui petugas */ }
+        document.getElementById('helpmsg').textContent = t('help_ok');
+    });
+
     function stopWatch() {
+        hideHint();
         if (watcher) { clearInterval(watcher.timer); watcher = null; }
         if (manualTimer) { clearTimeout(manualTimer); manualTimer = null; }
         if (verifiedTimer) { clearInterval(verifiedTimer); verifiedTimer = null; }
@@ -775,7 +1119,9 @@
                 const r = await fetch(BIO + '/status');
                 if (!r.ok) return;
                 const d = await r.json();
-                if (verifiedTimer !== timer || !d.verified) return;
+                if (verifiedTimer !== timer) return;
+                hintTick(d);
+                if (!d.verified) return;
                 stopWatch(); stopLoading();
                 if (CFG.sepUrl && CFG.sepAuto > 0) { autoToRegistration(stopKey); return; }
                 await new Promise(res => setTimeout(res, 2000));   // beri pasien melihat hasil di aplikasi
@@ -807,14 +1153,91 @@
         if (CFG.sepUrl) goSep(); else finishOk();     // satu kali tekan: langsung ke pendaftaran
     });
 
-    // Pasien umum/asuransi: tanpa nomor BPJS dan tanpa verifikasi, langsung ke web pendaftaran.
-    if (CFG.umumUrl) umumBtn.hidden = false;
-    umumBtn.addEventListener('click', () => {
-        if (umumBtn.disabled) return;
+    // ---------------------------------------------------------------- Menu depan
+    // Tiga layar: home (4 kartu), bpjs (alur nomor + verifikasi), nik (pasien baru).
+    let view = 'home';
+    const nikEl = document.getElementById('nik');
+    const nikGo = document.getElementById('nikgo');
+    const nikMsg = document.getElementById('nikmsg');
+    function setView(v) {
+        view = v;
+        document.body.classList.remove('view-home', 'view-bpjs', 'view-nik', 'staff-on');
+        document.body.classList.add('view-' + v);
+        nikEl.value = ''; nikMsg.style.display = 'none'; nikRefresh();
+        touch();
+    }
+    // Umum/Asuransi dan Janji temu: langsung ke web pendaftaran, tanpa nomor BPJS dan tanpa verifikasi.
+    function openDirect(url) {
+        if (!url) { show('url_kosong', 'err'); setView('bpjs'); return; }
         lastNoka = '';
-        const url = CFG.umumUrl.split('{noka}').join('');
-        if (CFG.sepMode === 'redirect') location.href = url; else openFrame(url);
+        const u = url.split('{noka}').join('');
+        if (CFG.sepMode === 'redirect') location.href = u; else openFrame(u);
+    }
+    document.addEventListener('click', e => {
+        const b = e.target.closest('[data-go]');
+        if (!b) return;
+        const go = b.dataset.go;
+        if (go === 'umum') openDirect(CFG.umumUrl);
+        else if (go === 'janji') openDirect(CFG.janjiUrl);
+        else if (go === 'home') { if (phase !== 'input' || busy || loader) return; nokaEl.value = ''; hideStatus(); setView('home'); refresh(); }
+        else { hideStatus(); setView(go === 'nik' ? 'nik' : 'bpjs'); }
     });
+
+    // Tombol petugas disembunyikan: tekan lama logo di panel kiri (3 detik), lalu PIN bila diatur.
+    const pinDlg = document.getElementById('pindlg'), pinEl = document.getElementById('pin'), pinMsg = document.getElementById('pinmsg');
+    let staffTimer = null;
+    function unlockStaff() {
+        pinDlg.classList.remove('open');
+        document.body.classList.add('staff-on');
+        clearTimeout(staffTimer);
+        staffTimer = setTimeout(() => document.body.classList.remove('staff-on'), 120000);
+    }
+    function askStaff() {
+        if (view !== 'bpjs') return;
+        if (!CFG.staffPin) { unlockStaff(); return; }
+        pinEl.value = ''; pinMsg.textContent = ''; pinDlg.classList.add('open');
+    }
+    document.querySelectorAll('.side .logo, .side .ver').forEach(el => {
+        let tm = null;
+        el.addEventListener('pointerdown', () => { tm = setTimeout(askStaff, 3000); });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, () => clearTimeout(tm)));
+    });
+    document.getElementById('pinpad').addEventListener('click', e => {
+        const b = e.target.closest('[data-p]'); if (!b) return;
+        const k = b.dataset.p;
+        if (k === 'clear') pinEl.value = ''; else if (k === 'back') pinEl.value = pinEl.value.slice(0, -1); else if (pinEl.value.length < 12) pinEl.value += k;
+        pinMsg.textContent = '';
+        if (CFG.staffPin && pinEl.value.length === CFG.staffPin.length) {
+            if (pinEl.value === CFG.staffPin) unlockStaff();
+            else { pinMsg.textContent = t('pin_salah'); pinEl.value = ''; }
+        }
+    });
+    document.getElementById('pincancel').addEventListener('click', () => pinDlg.classList.remove('open'));
+
+    // Pasien baru: pencarian NIK KTP. Sambungkan ke API internal JEC di fungsi cariNik() bila sudah tersedia.
+    function nikRefresh() {
+        const n = nikEl.value.length;
+        document.getElementById('nikn').textContent = n + ' / 16';
+        nikGo.disabled = n !== 16;
+    }
+    async function cariNik(nik) {
+        // TODO: panggil API pencarian pasien (mis. via route Laravel yang meneruskan ke sistem internal JEC).
+        return { tersedia: false };
+    }
+    nikGo.addEventListener('click', async () => {
+        if (nikEl.value.length !== 16) return;
+        const r = await cariNik(nikEl.value);
+        nikMsg.className = 'err'; nikMsg.style.display = 'block';
+        if (!r.tersedia) nikMsg.textContent = t('nik_belum');
+    });
+    nikEl.addEventListener('input', () => { nikEl.value = nikEl.value.replace(/\D/g, '').slice(0, 16); nikMsg.style.display = 'none'; touch(); nikRefresh(); });
+    document.querySelectorAll('.nkey').forEach(k => k.addEventListener('click', () => {
+        let v = nikEl.value;
+        if (k.dataset.k === 'clear') v = '';
+        else if (k.dataset.k === 'back') v = v.slice(0, -1);
+        else if (v.length < 16) v += k.dataset.k;
+        nikEl.value = v; nikMsg.style.display = 'none'; touch(); nikRefresh();
+    }));
     function startWatch(noka, stopKey) {
         stopWatch();
         const started = Date.now();
@@ -889,6 +1312,7 @@
                 if (nokaValue) {
                     phase = 'verify';
                     const stopKey = key === 'frista' ? 'stop-frista' : 'stop-finger';
+                    currentStop = stopKey;
                     if (MANUAL) startManual(stopKey); else startWatch(nokaValue, stopKey);
                     startVerifiedPoll(stopKey);
                     startLoading(a.labelKey, EST_SEC[key]);
@@ -901,7 +1325,7 @@
                 show('stop_none', 'ok', { label: t(a.labelKey) });
             } else if (res.status === 403) fail('E02', text);
             else if (res.status === 409) fail('E03', text);
-            else if (res.status === 400) fail('E04', text);
+            else if (res.status === 400) fail(nokaValue && nokaValue.length === 16 ? 'E11' : 'E04', text);   // E11: program lama menolak NIK
             else fail('E05', 'HTTP ' + res.status + ' ' + text);
         } finally {
             busy = false; refresh();
@@ -917,6 +1341,7 @@
         againEl.style.display = 'none';
         lang = CFG.lang;                                          // bahasa kembali ke bawaan untuk pasien berikutnya
         st = null; sb = ''; sFast = 0;
+        setView('home');
         hideIdle(); touch(); applyLang();
     }
     againEl.addEventListener('click', resetAll);
@@ -932,13 +1357,21 @@
     setInterval(() => {
         // Tidak berjalan saat verifikasi berlangsung (pasien sedang menghadap kamera/alat).
         const limit = phase === 'done' ? CFG.done : (phase === 'input' ? CFG.idle : 0);
-        const dirty = phase === 'done' || nokaEl.value.length > 0 || !!st || lang !== CFG.lang;
+        const dirty = phase === 'done' || view !== 'home' || nokaEl.value.length > 0 || !!st || lang !== CFG.lang;
         if (!limit || !dirty || busy || loader) { hideIdle(); return; }
         const left = Math.ceil(limit - (Date.now() - lastAct) / 1000);
         if (left <= 0) { resetAll(); return; }
         if (left <= 10) showIdle(left); else hideIdle();
     }, 1000);
 
+    // Jam dan tanggal di menu depan (zona waktu Jakarta)
+    function tickClock() {
+        const now = new Date(), loc = lang === 'en' ? 'en-GB' : 'id-ID';
+        const hm = new Intl.DateTimeFormat(loc, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).format(now).replace('.', ':');
+        document.getElementById('clk-t').textContent = hm + ' WIB';
+        document.getElementById('clk-d').textContent = new Intl.DateTimeFormat(loc, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }).format(now);
+    }
+    tickClock(); setInterval(tickClock, 1000);
     document.getElementById('badge-test').hidden = !(CFG.fake && !MANUAL);
     applyLang();
 })();

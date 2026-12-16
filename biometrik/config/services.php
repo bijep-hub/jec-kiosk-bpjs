@@ -41,9 +41,11 @@ return [
         'sep_auto_seconds' => (int) env('ANJUNGAN_SEP_AUTO_SECONDS', 2),  // 0 = hanya tombol, tanpa otomatis
         // manual = pasien menekan "Saya sudah selesai" | vclaim = otomatis lewat pengecekan vClaim (butuh kredensial)
         'verify_mode'      => env('ANJUNGAN_VERIFY_MODE', 'manual'),
-        'umum_url'         => env('ANJUNGAN_UMUM_URL', ''),               // tombol pasien umum/asuransi; kosong = pakai ANJUNGAN_SEP_URL
+        'umum_url'         => env('ANJUNGAN_UMUM_URL', 'https://patient-identity-jec.web.app/self-service/registration'), // kartu Umum / Asuransi
+        'janji_url'        => env('ANJUNGAN_JANJI_URL', 'https://patient-identity-jec.web.app/self-service/appointment'), // kartu Janji temu
         'sep_mode'         => env('ANJUNGAN_SEP_MODE', 'embed'),          // embed = tampil di dalam halaman | redirect = pindah halaman
-        'version'          => '1.5.3', // versi halaman anjungan (tampil kecil di pojok kiri bawah); samakan dengan rilis
+        'version'          => '1.6.0', // versi halaman anjungan (tampil kecil di pojok kiri bawah); samakan dengan rilis
+        'staff_pin'        => env('ANJUNGAN_STAFF_PIN', ''),              // PIN untuk membuka tombol petugas (tekan lama logo 3 detik); kosong = tanpa PIN
         'sep_max_seconds'  => (int) env('ANJUNGAN_SEP_MAX_SECONDS', 600), // batas waktu mode embed, lalu kembali ke awal
         'lang'             => env('ANJUNGAN_LANG', 'id'),                 // id | en
     ],

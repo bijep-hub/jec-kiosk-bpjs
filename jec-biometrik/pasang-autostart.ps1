@@ -106,7 +106,12 @@ try {
     $user = "$env:USERDOMAIN\$env:USERNAME"
 
     $action = New-ScheduledTaskAction -Execute $exe -WorkingDirectory $Target
-    $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
+    # Dua pemicu: saat login, dan cek tiap 5 menit. Bila program mati (dihentikan dari luar atau macet),
+    # pemeriksaan berikutnya menyalakannya lagi. MultipleInstances=IgnoreNew mencegah ganda saat masih jalan.
+    $trigger = @(
+        (New-ScheduledTaskTrigger -AtLogOn -User $user),
+        (New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Days 3650))
+    )
     $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
     $settings = New-ScheduledTaskSettingsSet `
         -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `

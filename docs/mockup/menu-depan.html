@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup menu depan anjungan JEC</title>
+<style>
+  /* Dua tema: "biru" (warna logo JEC) dan "teal" (alternatif lebih tenang). Ganti lewat tombol di bawah. */
+  :root, [data-tema="biru"] {
+    --side: #064d77;          /* biru huruf logo */
+    --side-2: #0a5f8f;
+    --bg: #eef3f7;
+    --ink: #0d2a3a;
+    --muted: #5b7080;
+    --line: #d9e3ea;
+    --c1: #38b048;  --c1-soft: #e6f5e8;   /* BPJS: hijau logo */
+    --c2: #064d77;  --c2-soft: #e3eef5;   /* Umum/Asuransi: biru tua */
+    --c3: #2080c8;  --c3-soft: #e4f0fa;   /* Janji temu: biru muda */
+    --c4: #b7791f;  --c4-soft: #fbf1de;   /* Pasien baru: emas hangat */
+  }
+  [data-tema="teal"] {
+    --side: #0e4b52;
+    --side-2: #146069;
+    --bg: #f4f1ec;
+    --ink: #14262a;
+    --muted: #61747a;
+    --line: #e1dcd2;
+    --c1: #2f8f5b;  --c1-soft: #e3f2e9;
+    --c2: #0e4b52;  --c2-soft: #e0eeee;
+    --c3: #3b7ea1;  --c3-soft: #e3eef5;
+    --c4: #b5651d;  --c4-soft: #f8eadb;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    background: #cfd8de; color: var(--ink);
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 18px;
+  }
+
+  /* bingkai kios 16:10 */
+  .kios {
+    width: min(1280px, 100%); aspect-ratio: 16 / 10; display: grid; grid-template-columns: 27% 1fr;
+    background: var(--bg); border-radius: 14px; overflow: hidden; box-shadow: 0 18px 50px rgba(6,40,60,.28);
+    container-type: inline-size;
+  }
+
+  /* panel kiri */
+  .side { background: var(--side); color: #fff; padding: 3.4cqw 2.6cqw 2.2cqw; display: flex; flex-direction: column; }
+  .logo { background: #fff; border-radius: 10px; padding: 1.4cqw 1.6cqw; }
+  .logo img { display: block; width: 100%; height: auto; }
+  .side h1 { font-size: 1.85cqw; line-height: 1.3; font-weight: 600; margin: 2.8cqw 0 0; letter-spacing: .005em; }
+  .side p.sub { margin: .9cqw 0 0; font-size: 1.15cqw; line-height: 1.5; color: rgba(255,255,255,.72); }
+  .side .spacer { flex: 1; }
+  .bahasa { display: inline-flex; background: rgba(255,255,255,.12); border-radius: 999px; padding: .25cqw; align-self: flex-start; }
+  .bahasa span { padding: .45cqw 1.2cqw; font-size: 1.05cqw; border-radius: 999px; color: rgba(255,255,255,.8); }
+  .bahasa span.on { background: #fff; color: var(--side); font-weight: 600; }
+  .ver { margin: 1.4cqw 0 0; font-size: .85cqw; color: rgba(255,255,255,.5); }
+
+  /* panel kanan */
+  .main { padding: 3.4cqw 3.6cqw 2.4cqw; display: flex; flex-direction: column; min-width: 0; }
+  .layar { display: none; flex: 1; flex-direction: column; }
+  .layar.aktif { display: flex; }
+  .main h2 { margin: 0; font-size: 2.7cqw; font-weight: 650; letter-spacing: -.01em; }
+  .main .lead { margin: .6cqw 0 0; font-size: 1.35cqw; color: var(--muted); }
+
+  .grid { margin-top: 2.6cqw; flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 1.6cqw; }
+  .kartu {
+    --a: var(--c1); --a-soft: var(--c1-soft);
+    position: relative; text-align: left; font: inherit; color: inherit; cursor: pointer;
+    background: #fff; border: 1px solid var(--line); border-radius: 1.3cqw;
+    padding: 2cqw 2.1cqw; display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: 0 1px 0 rgba(6,40,60,.04), 0 10px 24px -14px rgba(6,40,60,.28);
+    transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+    overflow: hidden;
+  }
+  .kartu::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: .55cqw; background: var(--a); }
+  .kartu:active { transform: scale(.985); border-color: var(--a); }
+  .kartu:focus-visible { outline: 3px solid var(--a); outline-offset: 3px; }
+  .kartu.b2 { --a: var(--c2); --a-soft: var(--c2-soft); }
+  .kartu.b3 { --a: var(--c3); --a-soft: var(--c3-soft); }
+  .kartu.b4 { --a: var(--c4); --a-soft: var(--c4-soft); }
+  .ikon { width: 5.2cqw; height: 5.2cqw; border-radius: 1.2cqw; background: var(--a-soft); color: var(--a); display: grid; place-items: center; }
+  .ikon svg { width: 2.9cqw; height: 2.9cqw; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .kartu h3 { margin: 0; font-size: 2.05cqw; font-weight: 650; letter-spacing: -.005em; }
+  .kartu p { margin: .5cqw 0 0; font-size: 1.2cqw; line-height: 1.45; color: var(--muted); min-height: 2.9em; }
+  .kartu .panah { position: absolute; right: 1.8cqw; top: 1.9cqw; width: 2.4cqw; height: 2.4cqw; color: var(--a); opacity: .55; }
+  .kartu .panah svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .bantuan { margin-top: 1.6cqw; display: flex; align-items: center; gap: .8cqw; font-size: 1.1cqw; color: var(--muted); }
+  .bantuan i { width: 1.6cqw; height: 1.6cqw; border-radius: 50%; background: var(--c3-soft); color: var(--c3); display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 1cqw; }
+
+  /* layar NIK pasien baru */
+  .kembali { align-self: flex-start; border: 0; background: none; font: inherit; color: var(--muted); font-size: 1.2cqw; cursor: pointer; padding: 0 0 1.2cqw; }
+  .kembali:hover { color: var(--ink); }
+  .nik-wrap { margin-top: 2.2cqw; display: grid; grid-template-columns: 1fr 22cqw; gap: 3cqw; flex: 1; }
+  .nik-kiri .label { font-size: 1.2cqw; color: var(--muted); }
+  .nik-box { margin-top: .7cqw; background: #fff; border: 2px solid var(--c4); border-radius: 1cqw; padding: 1.3cqw 1.6cqw; font-size: 2.6cqw; letter-spacing: .14em; font-variant-numeric: tabular-nums; min-height: 5.4cqw; box-shadow: 0 0 0 .5cqw var(--c4-soft); }
+  .nik-box .cursor { display: inline-block; width: .15cqw; height: 2.4cqw; background: var(--c4); vertical-align: middle; animation: kedip 1s steps(1) infinite; }
+  @keyframes kedip { 50% { opacity: 0; } }
+  .nik-kiri .hint { margin-top: 1cqw; font-size: 1.15cqw; color: var(--muted); line-height: 1.5; }
+  .nik-kiri .aksi { margin-top: 2cqw; display: flex; gap: 1cqw; }
+  .btn { font: inherit; font-size: 1.4cqw; font-weight: 600; border-radius: .9cqw; padding: 1.1cqw 2.4cqw; border: 2px solid var(--c4); cursor: pointer; }
+  .btn.utama { background: var(--c4); color: #fff; }
+  .btn.sekunder { background: #fff; color: var(--c4); }
+  .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8cqw; align-content: start; }
+  .numpad button { font: inherit; font-size: 2cqw; font-weight: 550; height: 5.4cqw; border-radius: 1cqw; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; box-shadow: 0 6px 12px -10px rgba(6,40,60,.5); }
+  .numpad button:active { background: var(--c4-soft); }
+  .numpad .hapus { color: var(--muted); font-size: 1.4cqw; }
+
+  /* kontrol di luar bingkai */
+  .kontrol { display: flex; gap: 10px; align-items: center; font-size: 13px; color: #31434f; flex-wrap: wrap; justify-content: center; }
+  .kontrol button { font: inherit; border: 1px solid #9fb2bf; background: #fff; border-radius: 999px; padding: 6px 14px; cursor: pointer; color: #31434f; }
+  .kontrol button.on { background: #064d77; color: #fff; border-color: #064d77; }
+
+  @media (prefers-reduced-motion: reduce) { .kartu, .nik-box .cursor { transition: none; animation: none; } }
+</style>
+</head>
+<body data-tema="biru">
+
+<div class="kios" id="kios">
+  <aside class="side">
+    <div class="logo"><img src="jec-logo.png" alt="Logo JEC Eye Hospital and Clinics"></div>
+    <h1>Anjungan Pendaftaran Mandiri</h1>
+    <p class="sub">JEC Eye Hospital and Clinics</p>
+    <div class="spacer"></div>
+    <div class="bahasa"><span class="on">Indonesia</span><span>English</span></div>
+    <p class="ver">web v1.5.3 &middot; exe v1.5.3</p>
+  </aside>
+
+  <main class="main">
+    <!-- LAYAR 1: menu depan -->
+    <section class="layar aktif" id="menu">
+      <h2>Selamat datang</h2>
+      <p class="lead">Pilih keperluan Anda untuk mulai mendaftar.</p>
+
+      <div class="grid">
+        <button class="kartu b1" data-ke="bpjs">
+          <span class="ikon"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.500-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
+          <span><h3>Pasien BPJS</h3><p>Verifikasi dengan wajah atau sidik jari memakai nomor kartu BPJS.</p></span>
+          <span class="panah"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </button>
+
+        <button class="kartu b2" data-ke="umum">
+          <span class="ikon"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.500"/><path d="M3 10.500h18M7 15h4"/></svg></span>
+          <span><h3>Umum / Asuransi</h3><p>Daftar tanpa BPJS, atau dengan asuransi swasta.</p></span>
+          <span class="panah"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </button>
+
+        <button class="kartu b3" data-ke="janji">
+          <span class="ikon"><svg viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="15" rx="2.500"/><path d="M3.500 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></span>
+          <span><h3>Janji temu</h3><p>Sudah punya jadwal dokter? Lakukan check-in di sini.</p></span>
+          <span class="panah"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </button>
+
+        <button class="kartu b4" data-ke="baru">
+          <span class="ikon"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.500"/><path d="M3.500 20c.5-3.500 3-5.500 6.500-5.500M18 14v6M15 17h6"/></svg></span>
+          <span><h3>Pasien baru</h3><p>Belum pernah berobat di JEC. Data dicari dari NIK KTP Anda.</p></span>
+          <span class="panah"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </button>
+      </div>
+
+      <div class="bantuan"><i>?</i>Butuh bantuan? Petugas di meja pendaftaran siap membantu.</div>
+    </section>
+
+    <!-- LAYAR 2: contoh alur Pasien baru -->
+    <section class="layar" id="baru">
+      <button class="kembali" data-ke="menu">&larr; Kembali ke menu</button>
+      <h2>Pasien baru</h2>
+      <p class="lead">Masukkan 16 digit NIK pada KTP Anda.</p>
+      <div class="nik-wrap">
+        <div class="nik-kiri">
+          <div class="label">NIK KTP</div>
+          <div class="nik-box" id="nikbox"></div>
+          <p class="hint">Data Anda dicari di sistem JEC. Bila belum ada, Anda diarahkan untuk membuat data baru.</p>
+          <div class="aksi">
+            <button class="btn utama">Cari data saya</button>
+            <button class="btn sekunder" data-ke="menu">Batal</button>
+          </div>
+        </div>
+        <div class="numpad" id="numpad"></div>
+      </div>
+    </section>
+
+    <!-- LAYAR 3: tujuan tombol lain (mockup saja) -->
+    <section class="layar" id="tujuan">
+      <button class="kembali" data-ke="menu">&larr; Kembali ke menu</button>
+      <h2 id="t-judul"></h2>
+      <p class="lead" id="t-isi"></p>
+    </section>
+  </main>
+</div>
+
+<div class="kontrol">
+  <span>Warna:</span>
+  <button class="on" data-tema="biru">Biru JEC</button>
+  <button data-tema="teal">Teal klinis</button>
+  <span style="opacity:.7">&middot; klik kartu untuk mencoba alurnya</span>
+</div>
+
+<script>
+  const $ = s => document.querySelector(s);
+  const tujuan = {
+    bpjs:  ['Pasien BPJS',    'Menuju halaman nomor BPJS yang sekarang (verifikasi wajah atau sidik jari).'],
+    umum:  ['Umum / Asuransi','Menuju patient-identity-jec.web.app/self-service/registration'],
+    janji: ['Janji temu',     'Menuju patient-identity-jec.web.app/self-service/appointment']
+  };
+  function buka(id) {
+    document.querySelectorAll('.layar').forEach(l => l.classList.remove('aktif'));
+    if (tujuan[id]) { $('#t-judul').textContent = tujuan[id][0]; $('#t-isi').textContent = tujuan[id][1]; id = 'tujuan'; }
+    $('#' + id).classList.add('aktif');
+  }
+  document.addEventListener('click', e => { const t = e.target.closest('[data-ke]'); if (t) buka(t.dataset.ke); });
+
+  // numpad NIK
+  let nik = '';
+  function gambarNik() {
+    const g = nik.replace(/(\d{4})(?=\d)/g, '$1 ');
+    $('#nikbox').innerHTML = (g || '') + '<span class="cursor"></span>';
+  }
+  const np = $('#numpad');
+  ['1','2','3','4','5','6','7','8','9','C','0','⌫'].forEach(k => {
+    const b = document.createElement('button');
+    b.textContent = k === 'C' ? 'Hapus' : k; if (k === 'C' || k === '⌫') b.className = 'hapus';
+    b.onclick = () => { if (k === 'C') nik = ''; else if (k === '⌫') nik = nik.slice(0, -1); else if (nik.length < 16) nik += k; gambarNik(); };
+    np.appendChild(b);
+  });
+  nik = '3175091204'; gambarNik();
+
+  document.querySelectorAll('.kontrol button').forEach(b => b.onclick = () => {
+    document.body.dataset.tema = b.dataset.tema;
+    document.querySelectorAll('.kontrol button').forEach(x => x.classList.toggle('on', x === b));
+  });
+</script>
+</body>
+</html>

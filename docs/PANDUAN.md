@@ -91,7 +91,9 @@ php artisan migrate --force
 | `ANJUNGAN_DONE_SECONDS` | Jeda sebelum layar kembali ke awal setelah verifikasi berhasil (bawaan 20) |
 | `ANJUNGAN_SEP_URL` | Alamat sistem pendaftaran/SEP tujuan setelah berhasil. `{noka}` diganti nomor peserta, mis. `http://server-rs/sep?noka={noka}`. Kosong = tampil pesan "lanjut ke loket" |
 | `ANJUNGAN_SEP_AUTO_SECONDS` | Detik dari verifikasi terdeteksi sampai pendaftaran terbuka (bawaan 2; `0` = hanya tombol) |
-| `ANJUNGAN_UMUM_URL` | Alamat untuk tombol **Pasien umum atau asuransi**. Kosong = sama dengan `ANJUNGAN_SEP_URL`. Tombol hanya tampil bila salah satu terisi |
+| `ANJUNGAN_UMUM_URL` | Alamat kartu **Umum / Asuransi** di menu depan. Bawaan: `https://patient-identity-jec.web.app/self-service/registration` |
+| `ANJUNGAN_STAFF_PIN` | PIN angka untuk membuka tombol petugas (tekan lama logo 3 detik). Kosong = tanpa PIN |
+| `ANJUNGAN_JANJI_URL` | Alamat kartu **Janji temu** di menu depan. Bawaan: `https://patient-identity-jec.web.app/self-service/appointment` |
 | `ANJUNGAN_SEP_MODE` | `embed` (bawaan) = web tujuan tampil **di dalam** halaman anjungan, dengan tombol **Selesai** dan batas waktu; `redirect` = pindah halaman |
 | `ANJUNGAN_SEP_MAX_SECONDS` | Batas waktu mode `embed`, lalu layar kembali ke awal (bawaan 600 = 10 menit) |
 
@@ -285,8 +287,27 @@ Catatan:
   halaman terbuka di tahap memasukkan nomor, pindai kartu dan nomor 13 digit terisi sendiri. Bila QR berisi
   teks lain, nomor 13 digit diambil dari dalamnya. Pemindai kamera di browser tidak dipakai karena
   browser hanya mengizinkan kamera pada alamat HTTPS atau localhost.
-- **Pasien umum atau asuransi.** Tombol di bawah panel verifikasi langsung membuka web pendaftaran tanpa nomor
-  BPJS dan tanpa verifikasi. Tombol **Selesai** atau batas waktu mengembalikan layar ke awal.
+- **Menu depan.** Empat kartu: **BPJS** (alur nomor dan verifikasi), **Umum / Asuransi** dan **Janji temu**
+  (langsung membuka web pendaftaran tanpa nomor BPJS dan tanpa verifikasi), serta **Pasien baru** (layar NIK
+  16 digit; pencarian ke API internal JEC belum disambungkan). Tombol **Kembali ke Menu** atau batas waktu
+  mengembalikan layar ke awal.
+- **Nomor BPJS atau NIK.** Kolom nomor menerima 13 digit (kartu BPJS) atau 16 digit (NIK KTP); tombol verifikasi
+  aktif pada kedua panjang itu. Exe versi 1.5.7 ke atas meneruskan keduanya ke Frista dan aplikasi sidik jari.
+  Di aplikasi sidik jari, program memilih sendiri radio **Nomer Induk Kependudukan** (16 digit) atau **No. Kartu
+  BPJS Kesehatan** (13 digit) sebelum mengetik nomor; hasilnya tercatat di log (`radio sidik jari (NIK): dipilih ...`).
+  Nama radio bisa disesuaikan lewat `finger_radio_bpjs` dan `finger_radio_nik` di `config.json`. Bila halaman
+  menampilkan **E11**, exe di komputer itu masih versi lama: jalankan `pasang-autostart.bat` untuk memperbarui.
+- **Program tetap hidup.** Tugas terjadwal mengecek tiap 5 menit dan menyalakan JEC Biometrik bila mati
+  (aktif setelah menjalankan `pasang-autostart.bat` versi terbaru). Bila halaman menampilkan **E01**, program
+  itu tidak berjalan: jalankan `Start-ScheduledTask -TaskName 'JEC Biometrik'` atau login ulang.
+- **Halaman pendaftaran gagal dimuat.** Sebelum membuka web pendaftaran, halaman mengecek apakah layanannya
+  terjangkau. Bila tidak, tampil pesan dan tombol **Coba lagi**, bukan layar putih.
+- **Petunjuk verifikasi gagal.** Bila Frista menolak wajah (versi exe 1.5.4 ke atas) atau 45 detik tanpa hasil,
+  muncul tips (lepas masker, hadap kamera, cahaya) dan tombol **Minta bantuan petugas**. Tombol itu menulis satu
+  baris ke `storage/logs/laravel.log` (tanpa data pribadi). Belum ada notifikasi ke petugas.
+- **Tombol petugas tersembunyi.** *Tutup Frista* dan *Tutup Fingerprint* baru tampil setelah logo di panel kiri
+  (halaman BPJS) ditekan lama 3 detik, lalu PIN bila `ANJUNGAN_STAFF_PIN` diisi. Tampil 2 menit. PIN dicek di
+  browser, jadi ini penghalang agar pasien tidak sengaja menekan, bukan pengaman data.
 - **Dua bahasa.** Tombol **ID / EN** di kanan atas. Bahasa kembali ke bawaan untuk pasien berikutnya.
 - **Pesan error untuk pasien.** Pesannya sederhana dan diakhiri kode (E01 dan seterusnya). Rincian teknis
   hanya ada di konsol browser (F12) untuk petugas. Daftar kode ada di bagian pemecahan masalah.
@@ -318,8 +339,8 @@ Catatan:
    begitu vClaim membenarkan). Aplikasi verifikasi **ditutup**, layar menampilkan "Verifikasi selesai", lalu
    pasien lanjut ke pendaftaran atau tekan **Pasien berikutnya** untuk mengosongkan layar.
 
-**Petugas:** tombol *Tutup Frista* dan *Tutup Fingerprint* di bagian bawah menutup aplikasi secara manual
-bila perlu. Bila verifikasi tidak selesai dalam 3 menit, penantian berhenti dan aplikasi tidak ditutup sendiri.
+**Petugas:** tombol *Tutup Frista* dan *Tutup Fingerprint* (muncul setelah tekan lama logo, lihat di atas)
+menutup aplikasi secara manual bila perlu. Bila verifikasi tidak selesai dalam 3 menit, penantian berhenti dan aplikasi tidak ditutup sendiri.
 
 ---
 

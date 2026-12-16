@@ -1,6 +1,8 @@
 <?php
 
 use App\Services\VclaimService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -19,6 +21,8 @@ Route::get('/biometrik', function () {
             'sepAuto' => max(0, (int) config('services.anjungan.sep_auto_seconds')),
             'verifyMode' => config('services.anjungan.verify_mode') === 'vclaim' ? 'vclaim' : 'manual',
             'umumUrl' => (string) (config('services.anjungan.umum_url') ?: config('services.anjungan.sep_url')),
+            'staffPin' => preg_replace('/\D/', '', (string) config('services.anjungan.staff_pin')),
+            'janjiUrl' => (string) config('services.anjungan.janji_url'),
             'sepMode' => config('services.anjungan.sep_mode') === 'redirect' ? 'redirect' : 'embed',
             'sepMax'  => max(30, (int) config('services.anjungan.sep_max_seconds')),
             'lang'    => config('services.anjungan.lang') === 'en' ? 'en' : 'id',
@@ -26,6 +30,15 @@ Route::get('/biometrik', function () {
         ],
     ]);
 });
+
+// Pasien menekan "Minta bantuan petugas". Dicatat di log (tanpa data pribadi) agar petugas bisa menelusuri.
+Route::post('/biometrik/bantuan', function (Request $request) {
+    Log::warning('Anjungan: pasien meminta bantuan petugas', [
+        'metode' => substr((string) $request->input('metode'), 0, 20),
+        'gagal'  => (int) $request->input('gagal'),
+    ]);
+    return response()->json(['ok' => true]);
+})->middleware('throttle:6,1');
 
 // Dipanggil berkala oleh halaman untuk auto-close: sudah valid atau belum?
 // Di aplikasi sebenarnya, pasang middleware login (mis. ->middleware('auth')).
