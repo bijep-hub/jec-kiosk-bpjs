@@ -3,7 +3,7 @@
 Dokumen ini menjelaskan cara kerja sistem dari ujung ke ujung, supaya developer dapat memahami, memelihara,
 dan membangunnya ulang. Panduan pemasangan dan pemakaian ada di [PANDUAN.md](PANDUAN.md).
 
-- Versi yang dijelaskan: JEC Biometrik **1.5.2**, halaman web `biometrik` (Laravel 12, PHP 8.2).
+- Versi yang dijelaskan: JEC Biometrik **1.5.3**, halaman web `biometrik` (Laravel 12, PHP 8.2).
 - Bahasa: Indonesia. Nama berkas dan kode ditulis apa adanya.
 
 ---
@@ -247,6 +247,22 @@ stateDiagram-v2
    Frista mereset dirinya setelah sukses dan popup bisa hilang sebelum sempat dibaca pemantau. Kotak pesan dianggap
    **gagal** hanya bila teksnya terbaca, sama 2 pembacaan berturut-turut, dan tidak mengandung "berhasil" (kotak pesan
    baru bisa terbaca kosong sesaat; menutupnya saat itu akan menutup popup sukses).
+
+   **Pesan Frista yang dikenali (v1.5.3, dari log lapangan):**
+
+   | Pesan | Arti | Tindakan program |
+   |---|---|---|
+   | "Anda berhasil verifikasi wajah" | Verifikasi baru berhasil | Sukses; popup dibiarkan |
+   | "Peserta telah terdaftar hari ini." | Peserta sudah terverifikasi hari ini | **Sukses** (bukan gagal); popup dibiarkan |
+   | "NIK Harus Angka" | Kolom nomor kosong (sesi hilang) | Tutup pesan lalu **berhenti** mengklik |
+   | pesan lain berteks terbaca | Gagal / tidak dikenali | Tutup, kembali ke ambil foto, ulangi |
+
+   Sebelum setiap klik, `noka_filled` memeriksa kolom nomor (kontrol `frista_noka_control`) dari tampilannya: tidak ada
+   piksel gelap = kosong, klik dibatalkan dan alur berhenti. Frista mengosongkan kolom itu setelah "sudah terdaftar" atau
+   sukses; tanpa pemeriksaan ini program terus menekan tombol di layar kosong dan memunculkan "NIK Harus Angka"
+   berulang-ulang (bolak-balik). Warna tombol dibaca sebagai **warna paling dominan** (bukan satu piksel sudut yang
+   bisa berupa tepi bevel). `autoit.control_get_handle` meminta **handle jendela (int)**, bukan spesifikasi judul, dan
+   mengembalikan angka desimal.
 
    Dua jebakan yang ditemukan saat pengujian: **tombol Tk mengabaikan `BM_CLICK` dan `WM_LBUTTON*` yang dikirim ke
    jendela**, jadi dipakai klik mouse sungguhan (`autoit.mouse_click` setelah `SetForegroundWindow`, kursor

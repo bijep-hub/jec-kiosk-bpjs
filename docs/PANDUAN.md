@@ -245,7 +245,7 @@ set `"detect_app_closed": false` di `config.json`.
 `"finger_uia": true`. Barisnya di log berawalan `UIA | Jenis|teks`; `Isi|...` adalah isi kolom isian. Pilih teks yang
 khas saat berhasil untuk `finger_success_patterns`. Membaca butuh sekitar 0,4 detik per pemeriksaan.
 
-### Klik otomatis Frista sampai berhasil (versi 1.5.2)
+### Klik otomatis Frista sampai berhasil (versi 1.5.3)
 
 Setelah nomor terisi, program mengikuti aturan Frista sendiri: **"Ambil Foto" baru diklik saat kotak biru deteksi
 wajah muncul** (wajah pas dan memenuhi aturan pengambilan foto), lalu "Verifikasi Wajah" diklik. Bila verifikasi
@@ -262,7 +262,9 @@ berhasil (atau batas `frista_auto_max_sec`, 170 detik; halaman anjungan sendiri 
 | `frista_photo_retry_sec` | `4` | Jeda minimal antar klik "Ambil Foto" |
 | `frista_verif_wait_sec` | `20` | Menunggu hasil sebelum "Verifikasi Wajah" diklik lagi |
 
-Setelah verifikasi berhasil Frista mereset dirinya ke isian nomor kosong; program menganggap itu tanda sukses dan
+Pesan **"Peserta telah terdaftar hari ini."** dianggap berhasil (peserta sudah terverifikasi hari ini), jadi uji
+berulang dengan nomor yang sama langsung lanjut ke pendaftaran. Bila Frista meminta nomor lagi ("NIK Harus Angka"),
+klik otomatis berhenti. Setelah verifikasi berhasil Frista mereset dirinya ke isian nomor kosong; program menganggap itu tanda sukses dan
 menutup Frista lalu membuka pendaftaran. Klik memakai mouse sungguhan lalu mengembalikan posisi kursor, jadi layar anjungan tidak boleh terkunci. Warna
 kotak dibaca dari isi jendela Frista (tidak terpengaruh jendela lain), tetapi bila Frista mengganti warna kotak,
 atur `frista_blue_min_pixels` atau ubah `frista_require_blue` ke `false`.

@@ -17,6 +17,7 @@ Tambahan:
     GET /uji_login[?app=finger]           uji akun: buka aplikasi, login dengan config.json, laporkan hasilnya
 """
 import array
+import collections
 import base64
 import ctypes
 import json
@@ -33,7 +34,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 APP_NAME = "JEC Biometrik"
-VERSION = "1.5.2"
+VERSION = "1.5.3"
 CREATE_NO_WINDOW = 0x08000000
 
 
@@ -448,7 +449,7 @@ def _snapshot_lines(wins: list[dict], app_key: str = "") -> set[str]:
 
 def watch_verification(app_key: str) -> None:
     """Pantau jendela aplikasi sampai pola 'selesai' muncul, aplikasi ditutup, atau waktu habis."""
-    patterns = [re.compile(p, re.I) for p in CFG.get(f"{app_key}_success_patterns", []) if p]
+    patterns = success_patterns(app_key)
     learn = bool(CFG["learn"])
     detect_closed = bool(CFG["detect_app_closed"])
     if not patterns and not learn and not detect_closed:
@@ -508,6 +509,19 @@ def watch_verification(app_key: str) -> None:
 
 
 # --- Klik otomatis tombol Frista (Ambil Foto -> Verifikasi Wajah) ---------------------------------
+# Pesan Frista yang berarti peserta SUDAH terverifikasi (dipakai selain pola di config.json):
+#   "berhasil verifikasi wajah"  = verifikasi baru saja berhasil
+#   "telah terdaftar hari ini"   = peserta sudah terverifikasi sebelumnya hari ini
+_BUILTIN_OK = {"frista": [r"berhasil\W+verifikasi", r"telah\W+terdaftar\W+hari\W+ini", r"sudah\W+terdaftar\W+hari\W+ini"]}
+# Pesan yang berarti sesi Frista sudah kosong (nomor hilang): klik otomatis harus berhenti, bukan mengulang.
+_RE_SESI_HILANG = re.compile(r"nik\W+harus|harus\W+angka|nomor\W+(?:bpjs\W+)?(?:harus|tidak)", re.I)
+
+
+def success_patterns(app_key: str) -> list:
+    pats = list(CFG.get(f"{app_key}_success_patterns", [])) + _BUILTIN_OK.get(app_key, [])
+    return [re.compile(p, re.I) for p in dict.fromkeys(pats) if p]
+
+
 _RE_FOTO = re.compile(r"ambil\s*foto", re.I)
 _RE_VERIF = re.compile(r"verifikasi\s*wajah", re.I)
 _RE_BATAL = re.compile(r"batal", re.I)
@@ -590,7 +604,7 @@ def click_button(hwnd: int, window_hwnd: int | None = None) -> None:
 
 
 def button_color(hwnd: int) -> tuple[int, int, int] | None:
-    """Warna latar tombol (piksel dekat sudut, jauh dari tulisan), dibaca lewat PrintWindow."""
+    """Warna latar tombol (warna paling dominan), dibaca lewat PrintWindow."""
     rc = _Rect()
     _u32.GetWindowRect(hwnd, ctypes.byref(rc))
     w, h = rc.r - rc.l, rc.b - rc.t
@@ -608,8 +622,11 @@ def button_color(hwnd: int) -> tuple[int, int, int] | None:
         bi[3] = (32 << 16) | 1
         buf = ctypes.create_string_buffer(w * h * 4)
         gdi.GetDIBits(mdc, bmp, 0, h, buf, bi, 0)
-        o = (6 * w + 6) * 4
-        return buf.raw[o + 2], buf.raw[o + 1], buf.raw[o]          # R, G, B
+        # Warna dominan (latar tombol); tulisan dan tepi bevel jumlahnya sedikit sehingga tidak menang.
+        px = array.array("I")
+        px.frombytes(buf.raw)
+        v = collections.Counter(px[::5]).most_common(1)[0][0]
+        return (v >> 16) & 255, (v >> 8) & 255, v & 255                # R, G, B
     finally:
         gdi.SelectObject(mdc, old)
         gdi.DeleteObject(bmp)
@@ -647,6 +664,48 @@ def button_kind(b: dict) -> str | None:
 def pick_frista_button(buttons: list[dict], stage: str) -> dict | None:
     """stage 'foto' atau 'verif'. 'Batal' tidak pernah dikembalikan di sini."""
     return next((b for b in buttons if b.get("kind") == stage), None)
+
+
+def noka_filled(main_hwnd: int) -> bool:
+    """True bila kolom nomor BPJS/NIK di Frista berisi angka (ada piksel gelap), False bila kosong.
+
+    Dibaca dari tampilannya (teks kolom Tk tidak terbaca lewat WM_GETTEXT). Bila kolom tak bisa ditemukan
+    atau dibaca, dianggap terisi supaya tidak menghentikan alur tanpa alasan.
+    """
+    try:
+        h = autoit.control_get_handle(main_hwnd, CFG["frista_noka_control"])
+        ctrl = (int(h, 16) if isinstance(h, str) and h.lower().startswith("0x") else int(h)) if h else 0
+    except Exception as e:  # noqa: BLE001
+        log.warning("kolom nomor Frista tak ditemukan (%s); pemeriksaan isian dilewati", e)
+        return True
+    if not ctrl:
+        return True
+    rc = _Rect()
+    _u32.GetWindowRect(ctrl, ctypes.byref(rc))
+    w, hh = rc.r - rc.l, rc.b - rc.t
+    if w < 20 or hh < 10:
+        return True
+    gdi = ctypes.windll.gdi32
+    sdc = _u32.GetDC(0)
+    mdc = gdi.CreateCompatibleDC(sdc)
+    bmp = gdi.CreateCompatibleBitmap(sdc, w, hh)
+    old = gdi.SelectObject(mdc, bmp)
+    try:
+        if not _u32.PrintWindow(ctrl, mdc, 2):
+            return True
+        bi = (ctypes.c_uint32 * 10)(40, w, (-hh) & 0xFFFFFFFF, 0, 0, 0, 0, 0, 0, 0)
+        bi[3] = (32 << 16) | 1
+        buf = ctypes.create_string_buffer(w * hh * 4)
+        gdi.GetDIBits(mdc, bmp, 0, hh, buf, bi, 0)
+        px = array.array("I")
+        px.frombytes(buf.raw)
+        dark = sum(1 for v in px[::2] if (v & 255) < 110 and ((v >> 8) & 255) < 110 and ((v >> 16) & 255) < 110)
+        return dark >= 40
+    finally:
+        gdi.SelectObject(mdc, old)
+        gdi.DeleteObject(bmp)
+        gdi.DeleteDC(mdc)
+        _u32.ReleaseDC(0, sdc)
 
 
 def blue_box_present(hwnd: int) -> bool:
@@ -735,7 +794,7 @@ def auto_click_frista(started) -> None:
     setelah "Verifikasi Wajah" diklik tanpa ada kegagalan. Kotak pesan sukses tidak pernah ditutup di sini.
     "Batal" hanya diklik untuk kembali ke pengambilan foto setelah verifikasi gagal.
     """
-    patterns = [re.compile(p, re.I) for p in CFG.get("frista_success_patterns", []) if p]
+    patterns = success_patterns("frista")
     re_ok = re.compile(r"berhasil", re.I)
     re_bad = re.compile(r"tidak\s+berhasil|belum\s+berhasil|gagal|tidak\s+dikenal|tidak\s+cocok", re.I)
 
@@ -769,7 +828,13 @@ def auto_click_frista(started) -> None:
                 for d in dialogs:
                     joined = f"{d['title']} | {d['text']}"
                     if any(p.search(joined) for p in patterns) or (re_ok.search(joined) and not re_bad.search(joined)):
-                        mark_verified("Kotak pesan sukses terdeteksi")
+                        mark_verified("Kotak pesan sukses terdeteksi: " + (d["text"][:60] or d["title"]))
+                        return
+                    if _RE_SESI_HILANG.search(joined) and d["text"].strip():
+                        # Frista sudah kosong (nomor hilang): jangan klik lagi. Tutup pesannya lalu berhenti.
+                        log.warning("Frista meminta nomor lagi (%s): klik otomatis dihentikan.", d["text"][:60])
+                        if d["button"]:
+                            _u32.PostMessageW(d["button"], 0x00F5, 0, 0)
                         return
                     # Kotak pesan baru bisa terbaca kosong sesaat: tunggu teksnya ada dan sama 2 kali berturut-turut.
                     prev = dlg_seen.get(d["hwnd"])
@@ -800,6 +865,9 @@ def auto_click_frista(started) -> None:
                                 failed = False
                                 time.sleep(1.0)
                         elif now - last_verif >= float(CFG["frista_verif_wait_sec"]):
+                            if not noka_filled(hwnd):
+                                log.warning("Kolom nomor Frista kosong: klik otomatis dihentikan.")
+                                return
                             click_button(verif["hwnd"], hwnd)
                             last_verif = now
                             attempts += 1
@@ -817,9 +885,12 @@ def auto_click_frista(started) -> None:
                             blue_hits = 2
                         # Stabil 2 pembacaan berturut-turut agar kedipan tidak memicu foto.
                         if blue_hits >= 2 and now - last_foto >= float(CFG["frista_photo_retry_sec"]):
+                            if not noka_filled(hwnd):
+                                log.warning("Kolom nomor Frista kosong: klik otomatis dihentikan.")
+                                return
                             click_button(foto["hwnd"], hwnd)
                             last_foto, blue_hits = now, 0
-                            log.info("klik otomatis: Ambil Foto (wajah pas di kotak)")
+                            log.info("klik otomatis: Ambil Foto (wajah pas di kotak; tombol rgb=%s)", foto.get("color"))
                     elif attempts and not failed and kinds == ["batal"]:
                         # Hanya tombol Batal = layar isian nomor kosong: Frista sudah mereset dirinya setelah
                         # verifikasi berhasil (kotak pesan sukses mungkin tertutup lebih dulu).
@@ -830,7 +901,7 @@ def auto_click_frista(started) -> None:
                     else:
                         reset_hits = 0
                         if CFG["learn"] and btns:
-                            log.info("[belajar] tombol Frista: %s", [(x["text"], x["kind"]) for x in btns])
+                            log.info("[belajar] tombol Frista: %s", [(x["text"], x["kind"], x.get("color")) for x in btns])
             except Exception as e:  # noqa: BLE001
                 log.warning("klik otomatis Frista gagal: %s", e)
             time.sleep(0.5)
