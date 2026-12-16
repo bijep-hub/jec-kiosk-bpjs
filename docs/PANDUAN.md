@@ -222,6 +222,12 @@ Pola dicari (tanpa peduli huruf besar/kecil) pada judul dan teks jendela yang **
 siap. Teks yang sudah ada sebelumnya diabaikan. Bila tidak ada pola yang cocok, tombol
 **Lanjut ke pendaftaran** tetap bisa dipakai.
 
+**Aplikasi menutup sendiri.** Bila Frista atau aplikasi sidik jari menutup dirinya setelah verifikasi berhasil,
+`jec-biometrik` mendeteksinya (aplikasi hilang 2 detik berturut-turut setelah siap) dan halaman langsung
+melanjutkan ke pendaftaran, tanpa pola teks. Penutupan lewat tombol **Tutup** atau oleh program ini tidak
+dihitung. Aplikasi yang macet atau ditutup paksa pihak lain tidak bisa dibedakan, jadi bila itu sering terjadi,
+set `"detect_app_closed": false` di `config.json`.
+
 **Cara menemukan pola yang tepat (sekali saja):**
 1. Di `config.json` set `"learn": true`, lalu jalankan ulang program.
 2. Lakukan **satu verifikasi asli** sampai hasilnya muncul, lalu tutup aplikasinya.

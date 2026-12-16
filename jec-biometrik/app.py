@@ -31,7 +31,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 APP_NAME = "JEC Biometrik"
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 CREATE_NO_WINDOW = 0x08000000
 
 
@@ -75,6 +75,10 @@ DEFAULT_CONFIG = {
     # menemukan pola yang tepat. Catatan bisa memuat data pasien: jangan dibagikan tanpa disamarkan.
     "learn": False,
     "verify_poll_sec": 1.0,
+    # true = bila aplikasi (Frista / sidik jari) menutup sendiri setelah siap, dianggap verifikasi selesai.
+    # Penutupan lewat tombol Tutup atau oleh program ini tidak dihitung. Aplikasi yang macet/ditutup paksa
+    # oleh pihak lain tidak bisa dibedakan, jadi bila itu sering terjadi, ubah ke false.
+    "detect_app_closed": True,
 }
 
 
@@ -377,6 +381,12 @@ def list_windows(app_key: str) -> list[dict]:
     return found
 
 
+def process_running(image: str) -> bool:
+    r = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {image}", "/NH", "/FO", "CSV"],
+                       capture_output=True, text=True, creationflags=CREATE_NO_WINDOW)
+    return image.lower() in r.stdout.lower()
+
+
 def _snapshot_lines(wins: list[dict]) -> set[str]:
     return {f"{w['title']} | {' / '.join(w['text'].split())}"[:300] for w in wins}
 
@@ -385,7 +395,8 @@ def watch_verification(app_key: str) -> None:
     """Pantau jendela aplikasi sampai pola 'selesai' muncul, aplikasi ditutup, atau waktu habis."""
     patterns = [re.compile(p, re.I) for p in CFG.get(f"{app_key}_success_patterns", []) if p]
     learn = bool(CFG["learn"])
-    if not patterns and not learn:
+    detect_closed = bool(CFG["detect_app_closed"])
+    if not patterns and not learn and not detect_closed:
         return
     image = _IMAGES[app_key]
     started = _state["since"]
@@ -397,11 +408,28 @@ def watch_verification(app_key: str) -> None:
 
     def loop():
         end = time.time() + 600
+        gone = 0
+        was_running = False
         while time.time() < end:
             time.sleep(float(CFG["verify_poll_sec"]))
             with _state_lock:
                 if _state["since"] != started or _state["state"] != "ready":
                     return                              # makro baru / aplikasi ditutup
+            if detect_closed:
+                try:
+                    running = process_running(image)
+                except Exception:
+                    running = True
+                if running:
+                    was_running, gone = True, 0
+                elif was_running:
+                    gone += 1
+                    if gone >= 2:                       # hilang 2 kali berturut-turut: bukan sekadar jeda
+                        with _state_lock:
+                            if _state["since"] == started and _state["state"] == "ready":
+                                _state.update(verified=True, message="Aplikasi menutup sendiri")
+                        log.info("aplikasi %s menutup sendiri: verifikasi dianggap selesai", app_key)
+                        return
             try:
                 lines = _snapshot_lines(list_windows(app_key))
             except Exception:

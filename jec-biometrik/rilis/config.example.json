@@ -18,5 +18,6 @@
     "dry_run": false,
     "frista_success_patterns": [],
     "finger_success_patterns": [],
-    "learn": false
+    "learn": false,
+    "detect_app_closed": true
 }
