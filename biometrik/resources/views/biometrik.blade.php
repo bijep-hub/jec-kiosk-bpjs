@@ -240,7 +240,7 @@
         </ol>
 
         <p class="help" data-t="help">Butuh bantuan? Hubungi petugas pendaftaran.</p>
-        <p class="ver">v{{ config('services.anjungan.version') }}</p>
+        <p class="ver">web v{{ config('services.anjungan.version') }} &middot; <span id="exever">exe &ndash;</span></p>
     </aside>
 
     <main class="main">
@@ -343,6 +343,20 @@
 <script>
 (() => {
     const BIO = @json(rtrim($bioUrl, '/'));
+
+    // Versi program JEC Biometrik (exe), dibaca dari /health; "exe -" bila program belum berjalan.
+    async function showExeVersion() {
+        const el = document.getElementById('exever');
+        try {
+            const r = await fetch(BIO + '/health', {cache: 'no-store'});
+            const j = await r.json();
+            el.textContent = 'exe v' + (j.version || '?');
+        } catch (e) {
+            el.textContent = 'exe \u2013';
+        }
+    }
+    showExeVersion();
+    setInterval(showExeVersion, 30000);
     const STATUS_URL = @json(url('/biometrik/status'));
     const CFG = @json($cfg);                         // idle, done, sepUrl, sepAuto, lang, fake
 
