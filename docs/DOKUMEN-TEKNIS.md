@@ -551,3 +551,15 @@ D:\PROJ BPJS
    ├─ pasang-autostart / hapus-autostart / uji-akun
    └─ rilis\                      exe siap pakai + SHA256
 ```
+
+## Sistem desain tampilan (web 1.7.0)
+
+Seluruh tampilan memakai satu stylesheet di `biometrik/resources/views/biometrik.blade.php`, disusun berurutan:
+token (warna, radius, bayangan, gradasi), dasar, komponen bersama, tampilan (menu depan, BPJS, NIK), dialog dan layar hasil, responsif.
+
+- **Token** ada di `:root` (`--navy`, `--blue`, `--cyan`, `--grad-primary`, `--r-lg`, `--sh-soft`, `--glass`, dst.). Ubah warna atau radius di sana, jangan di komponen.
+- **Komponen bersama:** panel kaca (`.panel`), tombol utama/sekunder/sukses (`#sep`, `#nikgo`, `#again`, `.back`, ...), kolom nomor (`#noka`, `#nik`), keypad (`.key`, `.nkey`), kartu pilihan (`.method`), pilihan bahasa (`.lang`), langkah (`.steps`), kartu menu (`.card`).
+- **Aset:** `public/images/gedung-jec.jpg` (menu depan) dan `gedung-sisi.jpg` (panel kiri), dipotong dari gambar referensi desain.
+- Logika, endpoint, dan ID elemen yang dipakai JavaScript tidak berubah; halaman pendaftaran di dalam bingkai berasal dari situs lain dan tidak bisa ditata dari sini, hanya bilah atasnya.
+- Prioritas 1920 x 1080; potret dan layar sempit tetap didukung. Gambar dokumentasi dibuat ulang dengan `python docs/ambil-screenshot.py`.
+

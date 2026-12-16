@@ -80,12 +80,12 @@ def main():
     try:
         tunggu_port(PORT_WEB)
         chrome = subprocess.Popen([CHROME, "--headless=new", f"--remote-debugging-port={PORT_DBG}", f"--user-data-dir={prof}",
-                                   "--window-size=1280,800", "--hide-scrollbars", "--no-first-run", "about:blank"],
+                                   "--window-size=1920,1080", "--hide-scrollbars", "--no-first-run", "about:blank"],
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         tunggu_port(PORT_DBG)
         c = Cdp(PORT_DBG)
         c.send("Page.enable")
-        c.send("Emulation.setDeviceMetricsOverride", width=1280, height=800, deviceScaleFactor=1, mobile=False)
+        c.send("Emulation.setDeviceMetricsOverride", width=1920, height=1080, deviceScaleFactor=1, mobile=False)
         c.send("Page.addScriptToEvaluateOnNewDocument", source=STUB)
         c.send("Page.navigate", url=f"http://127.0.0.1:{PORT_WEB}/biometrik")
         time.sleep(2.5)
