@@ -143,6 +143,23 @@ try {
         if ($baru) { Write-Host "  Versi: $lama -> v$baru" -ForegroundColor Green }
         else { Write-Host "  Program belum menjawab di port 5000. Periksa jec-biometrik.log di $Target." -ForegroundColor Yellow }
     }
+    # Server web anjungan (Laravel): ikut dinyalakan, dan didaftarkan agar menyala otomatis saat login.
+    $mulai = Join-Path $Repo "MULAI-ANJUNGAN.ps1"
+    if ((Test-Path $mulai) -and (Test-Path (Join-Path $Repo "biometrik\.env"))) {
+        Write-Host ""
+        Write-Host "Server web anjungan:" -ForegroundColor Cyan
+        $argWeb = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$mulai`" -TanpaBrowser -TanpaVerifikasi"
+        $aksiWeb = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $argWeb -WorkingDirectory $Repo
+        Register-ScheduledTask -TaskName "JEC Web Anjungan" -Action $aksiWeb `            -Trigger (New-ScheduledTaskTrigger -AtLogOn -User $user) `            -Principal (New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest) `            -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero)) `            -Force -Description "Menyalakan server web anjungan JEC saat login." | Out-Null
+        Start-ScheduledTask -TaskName "JEC Web Anjungan"
+        $webOk = $false
+        foreach ($i in 1..20) { Start-Sleep -Seconds 1; try { $webOk = (Invoke-WebRequest "http://127.0.0.1:8000/biometrik" -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200 } catch {}; if ($webOk) { break } }
+        if ($webOk) { Write-Host "  Server web menyala: http://127.0.0.1:8000/biometrik (dan otomatis saat login)" -ForegroundColor Green }
+        else { Write-Host "  Server web belum menjawab. Jalankan MULAI-ANJUNGAN.bat untuk melihat pesannya." -ForegroundColor Yellow }
+    } else {
+        Write-Host ""
+        Write-Host "Server web dilewati (MULAI-ANJUNGAN.ps1 atau biometrik\.env tidak ada)." -ForegroundColor DarkYellow
+    }
     if (Get-Process autobiometrik -ErrorAction SilentlyContinue) {
         Write-Host ""
         Write-Host "Peringatan: autobiometrik.exe lama masih berjalan dan memakai port 5000. Tutup dulu." -ForegroundColor Yellow

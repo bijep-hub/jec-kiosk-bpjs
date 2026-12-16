@@ -18,6 +18,10 @@ try {
         Write-Host "Tugas '$TaskName' tidak ditemukan."
     }
     Get-Process jec-biometrik -ErrorAction SilentlyContinue | Stop-Process -Force
+    if (Get-ScheduledTask -TaskName 'JEC Web Anjungan' -ErrorAction SilentlyContinue) {
+        Unregister-ScheduledTask -TaskName 'JEC Web Anjungan' -Confirm:$false
+        Write-Host "Tugas 'JEC Web Anjungan' dihapus. (Server web yang sedang menyala dimatikan lewat BERHENTI-ANJUNGAN.bat.)" -ForegroundColor Green
+    }
 }
 catch {
     Write-Host "GAGAL: $($_.Exception.Message)" -ForegroundColor Red

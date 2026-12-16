@@ -77,7 +77,7 @@ Pemasang bekerja dalam enam tahap. Anda hanya perlu menjawab bila ditanya:
 | 1. Menyalin program | Program disalin ke `C:\JEC-Kiosk` | Tidak ada |
 | 2. Memeriksa PHP | Memastikan mesin untuk halaman web ada | **Bila belum ada:** browser membuka situs XAMPP. Unduh dan pasang XAMPP (klik Next terus, lokasi `C:\xampp`, **tidak perlu** menyalakan Apache), lalu kembali ke jendela pemasang dan tekan **Enter** |
 | 3. Menyiapkan halaman web | Membuat pengaturan dan database | Tidak ada |
-| 4. Memasang program verifikasi | Program yang membuka Frista dan aplikasi sidik jari | Tidak ada |
+| 4. Memasang program verifikasi | Program yang membuka Frista dan aplikasi sidik jari, serta server web anjungan (menyala sendiri saat login) | Tidak ada |
 | 5. Mengisi akun | Mencari Frista dan aplikasi sidik jari otomatis | Bila tidak ketemu, pilih berkas `frista.exe` atau `After.exe` di jendela yang muncul. Lalu ketik **username** dan **password BPJS** (password tidak tampil saat diketik) |
 | 6. Menyalakan | Membuat ikon di desktop | Jawab **Y** untuk menyala otomatis saat komputer dihidupkan (disarankan) |
 
