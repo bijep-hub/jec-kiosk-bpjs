@@ -16,6 +16,7 @@ Tambahan:
     GET /jendela?app=frista|finger        daftar jendela aplikasi (judul + teks), untuk menyelidiki
     GET /uji_login[?app=finger]           uji akun: buka aplikasi, login dengan config.json, laporkan hasilnya
 """
+import base64
 import ctypes
 import json
 import logging
@@ -31,7 +32,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 APP_NAME = "JEC Biometrik"
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 CREATE_NO_WINDOW = 0x08000000
 
 
@@ -79,6 +80,8 @@ DEFAULT_CONFIG = {
     # Penutupan lewat tombol Tutup atau oleh program ini tidak dihitung. Aplikasi yang macet/ditutup paksa
     # oleh pihak lain tidak bisa dibedakan, jadi bila itu sering terjadi, ubah ke false.
     "detect_app_closed": True,
+    # true = baca teks jendela aplikasi sidik jari (WPF) lewat UI Automation, untuk deteksi dan mode belajar.
+    "finger_uia": True,
 }
 
 
@@ -381,14 +384,54 @@ def list_windows(app_key: str) -> list[dict]:
     return found
 
 
+# Aplikasi WPF (aplikasi sidik jari) tidak memakai kontrol Windows biasa, jadi teksnya dibaca lewat
+# UI Automation memakai PowerShell bawaan Windows (tanpa pustaka tambahan).
+_UIA_PS = r"""
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$p = Get-Process -Name '__PROC__' -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $p) { exit 0 }
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$ae = [System.Windows.Automation.AutomationElement]
+$cond = New-Object System.Windows.Automation.PropertyCondition($ae::ProcessIdProperty, [int]$p.Id)
+foreach ($w in $ae::RootElement.FindAll('Children', $cond)) {
+  foreach ($e in $w.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition)) {
+    $t = $e.Current.ControlType.ProgrammaticName -replace 'ControlType\.', ''
+    $n = ($e.Current.Name -replace '\s+', ' ').Trim()
+    if ($n) { "$t|$n" }
+    $vp = $null
+    if ($e.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp)) {
+      $v = ($vp.Current.Value -replace '\s+', ' ').Trim()
+      if ($v) { "Isi|$v" }
+    }
+  }
+}
+"""
+
+
+def uia_lines(proc_name: str) -> list[str]:
+    """Teks yang terlihat pada jendela aplikasi (nama dan isi kontrol), baris 'Jenis|teks'."""
+    script = _UIA_PS.replace("__PROC__", proc_name)
+    encoded = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
+    r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
+                       capture_output=True, timeout=15, creationflags=CREATE_NO_WINDOW)
+    out = r.stdout.decode("utf-8", errors="replace")
+    return [ln.strip()[:300] for ln in out.splitlines() if ln.strip()]
+
+
 def process_running(image: str) -> bool:
     r = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {image}", "/NH", "/FO", "CSV"],
                        capture_output=True, text=True, creationflags=CREATE_NO_WINDOW)
     return image.lower() in r.stdout.lower()
 
 
-def _snapshot_lines(wins: list[dict]) -> set[str]:
-    return {f"{w['title']} | {' / '.join(w['text'].split())}"[:300] for w in wins}
+def _snapshot_lines(wins: list[dict], app_key: str = "") -> set[str]:
+    lines = {f"{w['title']} | {' / '.join(w['text'].split())}"[:300] for w in wins}
+    if app_key == "finger" and CFG["finger_uia"]:
+        try:
+            lines |= {"UIA | " + x for x in uia_lines("After")}
+        except Exception as e:  # noqa: BLE001
+            log.warning("UIA gagal dibaca: %s", e)
+    return lines
 
 
 def watch_verification(app_key: str) -> None:
@@ -400,7 +443,7 @@ def watch_verification(app_key: str) -> None:
         return
     image = _IMAGES[app_key]
     started = _state["since"]
-    base = _snapshot_lines(list_windows(app_key))
+    base = _snapshot_lines(list_windows(app_key), app_key)
     seen = set(base)
     if learn:
         for line in sorted(base):
@@ -431,7 +474,7 @@ def watch_verification(app_key: str) -> None:
                         log.info("aplikasi %s menutup sendiri: verifikasi dianggap selesai", app_key)
                         return
             try:
-                lines = _snapshot_lines(list_windows(app_key))
+                lines = _snapshot_lines(list_windows(app_key), app_key)
             except Exception:
                 continue
             if learn:
@@ -589,7 +632,13 @@ def jendela():
     which = request.args.get("app", "frista")
     if which not in _IMAGES:
         return jsonify(ok=False, message="Parameter app harus frista atau finger."), 400
-    return jsonify(app=which, windows=list_windows(which))
+    extra = {}
+    if which == "finger" and CFG["finger_uia"]:
+        try:
+            extra["uia"] = uia_lines("After")
+        except Exception as e:  # noqa: BLE001
+            extra["uia_error"] = str(e)
+    return jsonify(app=which, windows=list_windows(which), **extra)
 
 
 @app.get("/health")

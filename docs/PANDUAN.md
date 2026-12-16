@@ -235,6 +235,10 @@ set `"detect_app_closed": false` di `config.json`.
    yang muncul. Pilih kata yang khas pada saat berhasil, lalu masukkan ke `*_success_patterns`.
 4. Kembalikan `"learn": false`.
 
+**Aplikasi sidik jari (WPF).** Teksnya dibaca lewat UI Automation (PowerShell bawaan Windows), diatur oleh
+`"finger_uia": true`. Barisnya di log berawalan `UIA | Jenis|teks`; `Isi|...` adalah isi kolom isian. Pilih teks yang
+khas saat berhasil untuk `finger_success_patterns`. Membaca butuh sekitar 0,4 detik per pemeriksaan.
+
 Catatan:
 - Log `[belajar]` bisa memuat **nama atau data pasien** bila tampil di jendela. Jangan dibagikan tanpa disamarkan.
 - Yang bisa dibaca hanya judul jendela dan teks kontrol Windows standar (termasuk kotak pesan). Teks yang

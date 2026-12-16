@@ -19,5 +19,6 @@
     "frista_success_patterns": [],
     "finger_success_patterns": [],
     "learn": false,
-    "detect_app_closed": true
+    "detect_app_closed": true,
+    "finger_uia": true
 }
