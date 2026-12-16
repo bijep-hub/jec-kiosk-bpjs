@@ -321,9 +321,13 @@ Catatan:
 
 ## Cara memakai (pasien dan petugas)
 
+![Menu depan](screenshots/0-menu-depan.jpg)
+
+Pilih layanan di menu depan. Tombol **BPJS** membuka alur verifikasi di bawah; **Umum / Asuransi** dan **Janji Temu** langsung membuka halaman pendaftarannya.
+
 ![Langkah 1: masukkan nomor](screenshots/1-nomor.jpg)
 
-1. **Masukkan nomor kartu BPJS** (13 digit) dengan keypad di layar. Tombol verifikasi baru aktif setelah
+1. **Masukkan nomor kartu BPJS** (13 digit) atau **NIK KTP** (16 digit) dengan keypad di layar. Tombol verifikasi baru aktif setelah
    nomor lengkap.
 2. **Pilih cara verifikasi:** *Verifikasi wajah* (Frista) atau *Verifikasi sidik jari*.
 
@@ -335,9 +339,15 @@ Catatan:
 
 ![Langkah 3: verifikasi berhasil](screenshots/3-berhasil.jpg)
 
-5. Setelah selesai, pasien menekan **Lanjut ke pendaftaran** (mode `manual`; pada mode `vclaim` ini otomatis
-   begitu vClaim membenarkan). Aplikasi verifikasi **ditutup**, layar menampilkan "Verifikasi selesai", lalu
-   pasien lanjut ke pendaftaran atau tekan **Pasien berikutnya** untuk mengosongkan layar.
+5. Setelah verifikasi berhasil, layar menampilkan "Verifikasi selesai" dan **otomatis membuka halaman pendaftaran** dalam 2 detik (alamat diatur di `ANJUNGAN_SEP_URL`). Pasien juga bisa menekan **Lanjut ke pendaftaran** lebih cepat. Aplikasi verifikasi ditutup.
+
+![Halaman pendaftaran](screenshots/4-pendaftaran.jpg)
+
+Tombol **Kembali ke Menu** di atas halaman pendaftaran mengembalikan layar ke menu depan.
+
+**Pasien Baru:** pasien memasukkan 16 digit NIK. Pencarian data di sistem JEC masih menunggu API internal.
+
+![Pasien Baru: NIK](screenshots/5-pasien-baru-nik.jpg)
 
 **Petugas:** tombol *Tutup Frista* dan *Tutup Fingerprint* (muncul setelah tekan lama logo, lihat di atas)
 menutup aplikasi secara manual bila perlu. Bila verifikasi tidak selesai dalam 3 menit, penantian berhenti dan aplikasi tidak ditutup sendiri.

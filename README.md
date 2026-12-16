@@ -10,9 +10,12 @@ Terdiri dari dua bagian yang bekerja bersama:
 | [`biometrik/`](biometrik) | Halaman web Laravel: keypad nomor BPJS, tombol verifikasi, indikator tunggu, dan penutupan otomatis setelah verifikasi valid (cek vClaim) | Server (XAMPP/Apache) |
 | [`jec-biometrik/`](jec-biometrik) | Program Windows kecil (Python) yang membuka Frista atau aplikasi sidik jari, login otomatis, dan mengisi nomor peserta | Setiap komputer anjungan |
 
-![Tampilan anjungan](docs/screenshots/1-nomor.jpg)
+![Menu depan anjungan](docs/screenshots/0-menu-depan.jpg)
 
-Tampilan lainnya (menunggu aplikasi siap, dan berhasil) ada di [`docs/PANDUAN.md`](docs/PANDUAN.md).
+![Memasukkan nomor BPJS atau NIK](docs/screenshots/1-nomor.jpg)
+
+Tampilan lainnya (menunggu aplikasi siap, berhasil, pendaftaran, dan Pasien Baru) ada di [`docs/PANDUAN.md`](docs/PANDUAN.md).
+Gambar dibuat ulang dengan `python docs/ambil-screenshot.py` setiap ada perubahan tampilan yang besar.
 Halaman demonya adalah [`biometrik/resources/views/biometrik.blade.php`](biometrik/resources/views/biometrik.blade.php).
 
 ## Cara kerja
