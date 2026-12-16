@@ -6,6 +6,8 @@
     <title>Anjungan Pendaftaran Mandiri JEC Eye Hospital and Clinics</title>
     <style>
         :root {
+            --jec-navy: #004870;                         /* biru tua pada logo JEC */
+            --jec-blue: #2080c8;                         /* biru muda pada logo JEC */
             --ink: #0c2d3a;
             --teal: #12475a;
             --teal-soft: #1f6a83;
@@ -37,12 +39,12 @@
         .side {
             position: relative; overflow: hidden; color: #fff; padding: 40px 32px 32px;
             display: flex; flex-direction: column; gap: 36px;
-            background: var(--ink);
+            background: var(--jec-navy);
         }
         .side::after {                                   /* cincin halus: satu-satunya hiasan */
             content: ""; position: absolute; left: -140px; bottom: -140px; width: 440px; height: 440px;
             border-radius: 50%; pointer-events: none;
-            background: repeating-radial-gradient(circle, transparent 0 22px, rgba(255,255,255,.07) 22px 24px);
+            background: repeating-radial-gradient(circle, transparent 0 22px, rgba(255,255,255,.09) 22px 24px);
         }
         .side > * { position: relative; z-index: 1; }
         .logo {                                          /* logo bertulisan biru tua: butuh alas putih di panel gelap */
@@ -54,26 +56,26 @@
             margin: 24px 0 0; font-family: var(--display); font-weight: 600;
             font-size: 1.75rem; line-height: 1.15; letter-spacing: .005em;
         }
-        .side .sub { margin: 10px 0 0; color: #a9c3cc; font-size: .95rem; }
+        .side .sub { margin: 10px 0 0; color: #b9d6ea; font-size: .95rem; }
 
         .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; counter-reset: s; }
         .steps li {
             display: grid; grid-template-columns: 38px 1fr; gap: 14px; align-items: center;
-            padding: 12px 14px; border-radius: 14px; color: #8fb0bb;
+            padding: 12px 14px; border-radius: 14px; color: #a9cbe3;
             transition: background .2s, color .2s;
         }
         .steps li::before {
             counter-increment: s; content: counter(s);
             width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
-            font-family: var(--display); font-size: 1.1rem; border: 2px solid #3f6574;
+            font-family: var(--display); font-size: 1.1rem; border: 2px solid #4f8bb0;
         }
         .steps li.active { background: rgba(255,255,255,.1); color: #fff; }
         .steps li.active::before { background: var(--amber); border-color: var(--amber); color: var(--ink); font-weight: 700; }
-        .steps li.done { color: #cfe3e9; }
+        .steps li.done { color: #dcecf7; }
         .steps li.done::before { content: "\2713"; background: var(--ok); border-color: var(--ok); color: #fff; font-weight: 700; }
         .steps b { display: block; font-weight: 600; }
         .steps span { font-size: .85rem; opacity: .85; }
-        .help { margin-top: auto; font-size: .9rem; color: #a9c3cc; }
+        .help { margin-top: auto; font-size: .9rem; color: #b9d6ea; }
 
         /* ---------- Area utama ---------- */
         .main { padding: 40px 44px; display: flex; flex-direction: column; gap: 22px; min-width: 0; }
@@ -164,14 +166,15 @@
         .umum {
             display: grid; grid-template-columns: 52px 1fr; gap: 18px; align-items: center; text-align: left;
             width: 100%; padding: 16px 24px; border-radius: 20px; cursor: pointer;
-            border: 2px solid #d99a00; background: var(--amber); color: var(--ink);
-            box-shadow: 0 6px 18px rgba(244,180,0,.35);
+            border: 2px solid var(--jec-navy); background: var(--jec-blue); color: #fff;
+            box-shadow: 0 6px 18px rgba(32,128,200,.35);
         }
         .umum[hidden] { display: none; }
-        .umum svg { width: 48px; height: 48px; color: var(--ink); }
-        .umum strong { display: block; font-family: var(--display); font-weight: 600; font-size: 1.25rem; }
-        .umum small { font-size: .92rem; color: #4a3800; }
-        .umum:hover:not(:disabled) { background: #ffc61a; }
+        .umum svg { width: 48px; height: 48px; color: #fff; }
+        .umum > span { display: grid; gap: 2px; }
+        .umum strong { display: block; font-family: var(--display); font-weight: 800; font-size: 1.35rem; line-height: 1.2; letter-spacing: .01em; }
+        .umum small { font-size: .95rem; font-weight: 600; line-height: 1.3; color: rgba(255,255,255,.95); }
+        .umum:hover:not(:disabled) { background: #1a72b5; }
         .umum:active:not(:disabled) { transform: scale(.985); }
         .umum:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
         #donebtn {
@@ -312,7 +315,7 @@
                 <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="24" cy="16" r="7"/><path d="M10 40c0-8 6-13 14-13s14 5 14 13"/>
                 </svg>
-                <span><strong data-t="umum_t">Pasien umum atau asuransi</strong><small data-t="umum_d">Tanpa nomor BPJS. Langsung ke pendaftaran.</small></span>
+                <span><strong data-t="umum_t">Pasien umum atau asuransi</strong><small data-t="umum_d">Tanpa nomor BPJS</small></span>
             </button>
             </div>
         </div>
@@ -368,7 +371,7 @@
             done_btn: 'Lanjut ke pendaftaran',
             after_start_manual: 'Setelah siap, ikuti petunjuk verifikasi di layar. Tekan "Lanjut ke pendaftaran" setelah verifikasi selesai.',
             ready_manual: 'Siap. Lakukan verifikasi sekarang, lalu tekan "Lanjut ke pendaftaran".',
-            umum_t: 'Pasien umum atau asuransi', umum_d: 'Tanpa nomor BPJS. Langsung ke pendaftaran.',
+            umum_t: 'Pasien umum atau asuransi', umum_d: 'Tanpa nomor BPJS',
             frame_title: 'Pendaftaran Mandiri', frame_done: 'Selesai',
             frame_left: 'Sisa waktu {m}:{s}',
             frame_warn: 'Sesi berakhir dalam {n} detik. Tekan Selesai bila sudah selesai.',
@@ -423,7 +426,7 @@
             done_btn: 'Continue to registration',
             after_start_manual: 'When it is ready, follow the on-screen instructions. Press "Continue to registration" when verification is done.',
             ready_manual: 'Ready. Please verify now, then press "Continue to registration".',
-            umum_t: 'Private or insurance patient', umum_d: 'No BPJS number needed. Go straight to registration.',
+            umum_t: 'Private or insurance patient', umum_d: 'No BPJS number needed',
             frame_title: 'Self Registration', frame_done: 'Done',
             frame_left: 'Time left {m}:{s}',
             frame_warn: 'The session ends in {n} seconds. Press Done when you have finished.',
@@ -720,6 +723,23 @@
     }
     sepEl.addEventListener('click', goSep);
 
+    // Verifikasi terdeteksi otomatis: pasien melihat hasil di aplikasi selama sepAuto detik (bawaan 2),
+    // lalu aplikasi ditutup dan pendaftaran terbuka. Total waktu = sepAuto detik, bukan ditambah jeda lain.
+    function autoToRegistration(stopKey) {
+        phase = 'done'; refresh(); touch();
+        againEl.style.display = 'block';
+        sepEl.style.display = 'block';
+        let n = CFG.sepAuto;
+        show('ok_sep', 'ok', { n });
+        sepTimer = setInterval(async () => {
+            n--;
+            if (n > 0) { show('ok_sep', 'ok', { n }); return; }
+            clearInterval(sepTimer); sepTimer = null;
+            await fetch(BIO + actions[stopKey].path).catch(() => {});
+            goSep();
+        }, 1000);
+    }
+
     // ---------------------------------------------------------------- Auto-close: cek vClaim via Laravel
     function stopWatch() {
         if (watcher) { clearInterval(watcher.timer); watcher = null; }
@@ -741,6 +761,7 @@
                 const d = await r.json();
                 if (verifiedTimer !== timer || !d.verified) return;
                 stopWatch(); stopLoading();
+                if (CFG.sepUrl && CFG.sepAuto > 0) { autoToRegistration(stopKey); return; }
                 await new Promise(res => setTimeout(res, 2000));   // beri pasien melihat hasil di aplikasi
                 await fetch(BIO + actions[stopKey].path).catch(() => {});
                 finishOk();

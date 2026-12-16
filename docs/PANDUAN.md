@@ -90,7 +90,7 @@ php artisan migrate --force
 | `ANJUNGAN_IDLE_SECONDS` | Layar kembali ke awal bila tidak disentuh sekian detik (bawaan 60; `0` = nonaktif) |
 | `ANJUNGAN_DONE_SECONDS` | Jeda sebelum layar kembali ke awal setelah verifikasi berhasil (bawaan 20) |
 | `ANJUNGAN_SEP_URL` | Alamat sistem pendaftaran/SEP tujuan setelah berhasil. `{noka}` diganti nomor peserta, mis. `http://server-rs/sep?noka={noka}`. Kosong = tampil pesan "lanjut ke loket" |
-| `ANJUNGAN_SEP_AUTO_SECONDS` | Hitung mundur sebelum dialihkan otomatis (bawaan 5; `0` = hanya tombol) |
+| `ANJUNGAN_SEP_AUTO_SECONDS` | Detik dari verifikasi terdeteksi sampai pendaftaran terbuka (bawaan 2; `0` = hanya tombol) |
 | `ANJUNGAN_UMUM_URL` | Alamat untuk tombol **Pasien umum atau asuransi**. Kosong = sama dengan `ANJUNGAN_SEP_URL`. Tombol hanya tampil bila salah satu terisi |
 | `ANJUNGAN_SEP_MODE` | `embed` (bawaan) = web tujuan tampil **di dalam** halaman anjungan, dengan tombol **Selesai** dan batas waktu; `redirect` = pindah halaman |
 | `ANJUNGAN_SEP_MAX_SECONDS` | Batas waktu mode `embed`, lalu layar kembali ke awal (bawaan 600 = 10 menit) |

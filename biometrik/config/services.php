@@ -38,7 +38,7 @@ return [
         'idle_seconds'     => (int) env('ANJUNGAN_IDLE_SECONDS', 60),     // layar kembali ke awal bila diam
         'done_seconds'     => (int) env('ANJUNGAN_DONE_SECONDS', 20),     // jeda setelah verifikasi berhasil
         'sep_url'          => env('ANJUNGAN_SEP_URL', ''),                // mis. http://server/sep?noka={noka}
-        'sep_auto_seconds' => (int) env('ANJUNGAN_SEP_AUTO_SECONDS', 5),  // 0 = hanya tombol, tanpa otomatis
+        'sep_auto_seconds' => (int) env('ANJUNGAN_SEP_AUTO_SECONDS', 2),  // 0 = hanya tombol, tanpa otomatis
         // manual = pasien menekan "Saya sudah selesai" | vclaim = otomatis lewat pengecekan vClaim (butuh kredensial)
         'verify_mode'      => env('ANJUNGAN_VERIFY_MODE', 'manual'),
         'umum_url'         => env('ANJUNGAN_UMUM_URL', ''),               // tombol pasien umum/asuransi; kosong = pakai ANJUNGAN_SEP_URL
