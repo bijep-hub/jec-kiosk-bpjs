@@ -33,7 +33,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 APP_NAME = "JEC Biometrik"
-VERSION = "1.5.1"
+VERSION = "1.5.2"
 CREATE_NO_WINDOW = 0x08000000
 
 
@@ -561,6 +561,12 @@ def visible_buttons(hwnd: int) -> list[dict]:
         return True
 
     _u32.EnumChildWindows(hwnd, _WNDENUMPROC(cb), 0)
+    for b in out:
+        try:
+            b["color"] = button_color(b["hwnd"])
+        except Exception:
+            b["color"] = None
+        b["kind"] = button_kind(b)
     return sorted(out, key=lambda b: b["top"])
 
 
@@ -583,20 +589,64 @@ def click_button(hwnd: int, window_hwnd: int | None = None) -> None:
         autoit.mouse_move(old[0], old[1], 0)
 
 
-def pick_frista_button(buttons: list[dict], stage: str) -> dict | None:
-    """stage 'foto' = tombol Ambil Foto; 'verif' = tombol Verifikasi Wajah. 'Batal' tidak pernah dipilih."""
-    rx = _RE_FOTO if stage == "foto" else _RE_VERIF
-    for b in buttons:
-        if rx.search(b["text"]):
-            return b
-    # Teks tombol tidak terbaca: pakai susunan layar. Satu tombol = Ambil Foto; dua tombol = yang
-    # teratas Verifikasi Wajah, di bawahnya Batal.
-    unlabeled = [b for b in buttons if not b["text"] and not _RE_BATAL.search(b["text"])]
-    if len(buttons) == 1 and not buttons[0]["text"] and stage == "foto":
-        return buttons[0]
-    if len(buttons) == 2 and len(unlabeled) == 2 and stage == "verif":
-        return buttons[0]
+def button_color(hwnd: int) -> tuple[int, int, int] | None:
+    """Warna latar tombol (piksel dekat sudut, jauh dari tulisan), dibaca lewat PrintWindow."""
+    rc = _Rect()
+    _u32.GetWindowRect(hwnd, ctypes.byref(rc))
+    w, h = rc.r - rc.l, rc.b - rc.t
+    if w < 12 or h < 12:
+        return None
+    gdi = ctypes.windll.gdi32
+    sdc = _u32.GetDC(0)
+    mdc = gdi.CreateCompatibleDC(sdc)
+    bmp = gdi.CreateCompatibleBitmap(sdc, w, h)
+    old = gdi.SelectObject(mdc, bmp)
+    try:
+        if not _u32.PrintWindow(hwnd, mdc, 2):
+            return None
+        bi = (ctypes.c_uint32 * 10)(40, w, (-h) & 0xFFFFFFFF, 0, 0, 0, 0, 0, 0, 0)
+        bi[3] = (32 << 16) | 1
+        buf = ctypes.create_string_buffer(w * h * 4)
+        gdi.GetDIBits(mdc, bmp, 0, h, buf, bi, 0)
+        o = (6 * w + 6) * 4
+        return buf.raw[o + 2], buf.raw[o + 1], buf.raw[o]          # R, G, B
+    finally:
+        gdi.SelectObject(mdc, old)
+        gdi.DeleteObject(bmp)
+        gdi.DeleteDC(mdc)
+        _u32.ReleaseDC(0, sdc)
+
+
+def button_kind(b: dict) -> str | None:
+    """'foto' (Ambil Foto), 'verif' (Verifikasi Wajah), 'batal' (Batal), atau None bila tak dikenali.
+
+    Dari teks tombol bila terbaca. Teks tombol Tk sering tak terbaca, jadi cadangannya warna latar tombol:
+    biru = Ambil Foto, hijau = Verifikasi Wajah, merah = Batal. Tebakan dari jumlah tombol TIDAK dipakai,
+    karena satu tombol di layar bisa saja "Batal" (layar isian nomor kosong).
+    """
+    t = b["text"]
+    if _RE_BATAL.search(t):
+        return "batal"
+    if _RE_FOTO.search(t):
+        return "foto"
+    if _RE_VERIF.search(t):
+        return "verif"
+    c = b.get("color")
+    if c is None:
+        return None
+    r, g, bl = c
+    if r > 190 and g < 90 and bl < 90:
+        return "batal"
+    if g > 90 and r < 90 and bl < 90:
+        return "verif"
+    if bl > 190 and r < 130 and g < 190:
+        return "foto"
     return None
+
+
+def pick_frista_button(buttons: list[dict], stage: str) -> dict | None:
+    """stage 'foto' atau 'verif'. 'Batal' tidak pernah dikembalikan di sini."""
+    return next((b for b in buttons if b.get("kind") == stage), None)
 
 
 def blue_box_present(hwnd: int) -> bool:
@@ -681,9 +731,19 @@ def auto_click_frista(started) -> None:
     2. Klik "Verifikasi Wajah".
     3. Bila gagal / wajah tidak dikenali (kotak pesan selain tanda sukses): tutup kotak pesan, kembali ke
        pengambilan foto, ulangi dari langkah 1 sampai berhasil atau waktu habis.
+    Sukses = kotak pesan berpola sukses, ATAU Frista kembali ke layar isian nomor kosong (hanya tombol Batal)
+    setelah "Verifikasi Wajah" diklik tanpa ada kegagalan. Kotak pesan sukses tidak pernah ditutup di sini.
     "Batal" hanya diklik untuk kembali ke pengambilan foto setelah verifikasi gagal.
     """
     patterns = [re.compile(p, re.I) for p in CFG.get("frista_success_patterns", []) if p]
+    re_ok = re.compile(r"berhasil", re.I)
+    re_bad = re.compile(r"tidak\s+berhasil|belum\s+berhasil|gagal|tidak\s+dikenal|tidak\s+cocok", re.I)
+
+    def mark_verified(msg: str) -> None:
+        with _state_lock:
+            if _state["since"] == started and _state["state"] == "ready":
+                _state.update(verified=True, message=msg)
+        log.info("verifikasi selesai terdeteksi (%s)", msg)
 
     def still_current() -> bool:
         with _state_lock:
@@ -696,31 +756,45 @@ def auto_click_frista(started) -> None:
         blue_hits = 0
         failed = False
         attempts = 0
+        dlg_seen: dict[int, tuple[str, int]] = {}            # hwnd -> (teks, berapa kali terbaca sama)
+        reset_hits = 0
         while time.time() < end and still_current():
             try:
                 hwnd = frista_main_hwnd()
                 if hwnd is None:
                     return                                   # Frista sudah menutup
                 now = time.time()
-                for d in frista_dialogs(hwnd):
+                dialogs = frista_dialogs(hwnd)
+                handled = False
+                for d in dialogs:
                     joined = f"{d['title']} | {d['text']}"
-                    if any(p.search(joined) for p in patterns):
-                        return                               # tanda sukses: pemantau yang menandai selesai
-                    log.info("Verifikasi belum berhasil (%s); kembali ke pengambilan foto.", d["text"][:80] or d["title"])
-                    if d["button"]:
-                        _u32.PostMessageW(d["button"], 0x00F5, 0, 0)      # BM_CLICK pada tombol kotak pesan
-                    failed, last_verif, blue_hits = True, 0.0, 0
-                    time.sleep(1.0)
+                    if any(p.search(joined) for p in patterns) or (re_ok.search(joined) and not re_bad.search(joined)):
+                        mark_verified("Kotak pesan sukses terdeteksi")
+                        return
+                    # Kotak pesan baru bisa terbaca kosong sesaat: tunggu teksnya ada dan sama 2 kali berturut-turut.
+                    prev = dlg_seen.get(d["hwnd"])
+                    cnt = prev[1] + 1 if prev and prev[0] == joined else 1
+                    dlg_seen[d["hwnd"]] = (joined, cnt)
+                    handled = True
+                    if d["text"].strip() and cnt >= 2:
+                        log.info("Verifikasi belum berhasil (%s); kembali ke pengambilan foto.", d["text"][:80])
+                        if d["button"]:
+                            _u32.PostMessageW(d["button"], 0x00F5, 0, 0)  # BM_CLICK pada tombol kotak pesan
+                        failed, last_verif, blue_hits, reset_hits = True, 0.0, 0, 0
+                        dlg_seen.pop(d["hwnd"], None)
+                        time.sleep(1.0)
                     break
-                else:
+                if not handled:
                     btns = visible_buttons(hwnd)
                     verif = pick_frista_button(btns, "verif")
                     foto = pick_frista_button(btns, "foto")
+                    kinds = [b["kind"] for b in btns]
                     if verif:
-                        if failed and len(btns) >= 2:
+                        reset_hits = 0
+                        if failed:
                             # Masih di layar verifikasi setelah gagal: "Batal" mengembalikan ke ambil foto.
-                            batal = next((b for b in btns if _RE_BATAL.search(b["text"])), btns[-1])
-                            if batal is not verif:
+                            batal = next((b for b in btns if b["kind"] == "batal"), None)
+                            if batal:
                                 click_button(batal["hwnd"], hwnd)
                                 log.info("klik otomatis: Batal (ulang pengambilan foto)")
                                 failed = False
@@ -731,6 +805,7 @@ def auto_click_frista(started) -> None:
                             attempts += 1
                             log.info("klik otomatis: Verifikasi Wajah (percobaan %d)", attempts)
                     elif foto:
+                        reset_hits = 0
                         failed = False
                         if CFG["frista_require_blue"]:
                             try:
@@ -745,8 +820,17 @@ def auto_click_frista(started) -> None:
                             click_button(foto["hwnd"], hwnd)
                             last_foto, blue_hits = now, 0
                             log.info("klik otomatis: Ambil Foto (wajah pas di kotak)")
-                    elif CFG["learn"] and btns:
-                        log.info("[belajar] tombol Frista: %s", [x["text"] for x in btns])
+                    elif attempts and not failed and kinds == ["batal"]:
+                        # Hanya tombol Batal = layar isian nomor kosong: Frista sudah mereset dirinya setelah
+                        # verifikasi berhasil (kotak pesan sukses mungkin tertutup lebih dulu).
+                        reset_hits += 1
+                        if reset_hits >= 2:
+                            mark_verified("Frista kembali ke layar awal setelah verifikasi")
+                            return
+                    else:
+                        reset_hits = 0
+                        if CFG["learn"] and btns:
+                            log.info("[belajar] tombol Frista: %s", [(x["text"], x["kind"]) for x in btns])
             except Exception as e:  # noqa: BLE001
                 log.warning("klik otomatis Frista gagal: %s", e)
             time.sleep(0.5)

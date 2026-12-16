@@ -3,7 +3,7 @@
 Dokumen ini menjelaskan cara kerja sistem dari ujung ke ujung, supaya developer dapat memahami, memelihara,
 dan membangunnya ulang. Panduan pemasangan dan pemakaian ada di [PANDUAN.md](PANDUAN.md).
 
-- Versi yang dijelaskan: JEC Biometrik **1.5.1**, halaman web `biometrik` (Laravel 12, PHP 8.2).
+- Versi yang dijelaskan: JEC Biometrik **1.5.2**, halaman web `biometrik` (Laravel 12, PHP 8.2).
 - Bahasa: Indonesia. Nama berkas dan kode ditulis apa adanya.
 
 ---
@@ -237,6 +237,16 @@ stateDiagram-v2
    - Tombol dikenali dari teks (`ambil foto`, `verifikasi wajah`); bila teks tak terbaca dipakai susunan layar
      (satu tombol = Ambil Foto; dua tombol = atas Verifikasi Wajah, bawah Batal).
    - Tanda sukses (kotak pesan "berhasil verifikasi wajah") tetap ditangkap pemantau 5.7, yang menandai `verified`.
+
+   **Pengenalan tombol (v1.5.2):** teks tombol Tk sering tak terbaca lewat `WM_GETTEXT`, jadi `button_kind` memakai teks
+   bila ada, lalu **warna latar tombol** (biru = Ambil Foto, hijau = Verifikasi Wajah, merah = Batal; piksel dekat sudut
+   dibaca lewat `PrintWindow`). Menebak dari jumlah tombol dihapus: layar isian nomor kosong hanya punya "Batal", dan
+   tebakan lama bisa menganggapnya Ambil Foto lalu membatalkan sesi.
+   **Sukses** = kotak pesan berpola sukses (tidak pernah ditutup program), ATAU Frista kembali ke layar isian nomor kosong
+   (hanya tombol Batal, terbaca 2 kali) setelah "Verifikasi Wajah" diklik tanpa kegagalan. Sinyal kedua perlu karena
+   Frista mereset dirinya setelah sukses dan popup bisa hilang sebelum sempat dibaca pemantau. Kotak pesan dianggap
+   **gagal** hanya bila teksnya terbaca, sama 2 pembacaan berturut-turut, dan tidak mengandung "berhasil" (kotak pesan
+   baru bisa terbaca kosong sesaat; menutupnya saat itu akan menutup popup sukses).
 
    Dua jebakan yang ditemukan saat pengujian: **tombol Tk mengabaikan `BM_CLICK` dan `WM_LBUTTON*` yang dikirim ke
    jendela**, jadi dipakai klik mouse sungguhan (`autoit.mouse_click` setelah `SetForegroundWindow`, kursor
