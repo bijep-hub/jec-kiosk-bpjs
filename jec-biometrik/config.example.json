@@ -24,5 +24,8 @@
     "frista_auto_click": true,
     "frista_photo_delay_sec": 3.0,
     "frista_photo_retry_sec": 4.0,
-    "frista_auto_max_sec": 90
+    "frista_auto_max_sec": 170,
+    "frista_require_blue": true,
+    "frista_blue_min_pixels": 500,
+    "frista_verif_wait_sec": 20.0
 }

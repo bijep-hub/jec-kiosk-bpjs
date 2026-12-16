@@ -239,14 +239,26 @@ set `"detect_app_closed": false` di `config.json`.
 `"finger_uia": true`. Barisnya di log berawalan `UIA | Jenis|teks`; `Isi|...` adalah isi kolom isian. Pilih teks yang
 khas saat berhasil untuk `finger_success_patterns`. Membaca butuh sekitar 0,4 detik per pemeriksaan.
 
-### Klik otomatis tombol Frista (versi 1.5.0)
+### Klik otomatis Frista sampai berhasil (versi 1.5.1)
 
-Setelah nomor terisi, Frista menunggu "Ambil Foto" lalu "Verifikasi Wajah". Program menekan keduanya sendiri,
-sehingga pasien cukup menghadap kamera. "Ambil Foto" diklik setelah jeda singkat (`frista_photo_delay_sec`,
-bawaan 3 detik) dan diulang tiap `frista_photo_retry_sec` (4 detik) selama layar belum berganti, yaitu wajah
-belum terdeteksi kotak biru. Tombol "Batal" tidak pernah diklik. Batas total `frista_auto_max_sec` (90 detik).
-Matikan dengan `"frista_auto_click": false`. Klik memakai mouse sungguhan lalu mengembalikan posisi kursor,
-jadi layar anjungan tidak boleh terkunci dan jendela Frista tidak boleh tertutup jendela lain.
+Setelah nomor terisi, program mengikuti aturan Frista sendiri: **"Ambil Foto" baru diklik saat kotak biru deteksi
+wajah muncul** (wajah pas dan memenuhi aturan pengambilan foto), lalu "Verifikasi Wajah" diklik. Bila verifikasi
+gagal atau wajah tidak dikenali, kotak pesan ditutup, program **kembali ke pengambilan foto** dan mengulang sampai
+berhasil (atau batas `frista_auto_max_sec`, 170 detik; halaman anjungan sendiri membatasi 3 menit). Tombol
+"Batal" hanya diklik untuk kembali ke pengambilan foto setelah verifikasi gagal. Pengaturan di `config.json`:
+
+| Kunci | Bawaan | Arti |
+|---|---|---|
+| `frista_auto_click` | `true` | `false` = pasien menekan tombol Frista sendiri |
+| `frista_require_blue` | `true` | `false` = klik "Ambil Foto" tanpa menunggu kotak biru |
+| `frista_blue_min_pixels` | `500` | Jumlah piksel biru murni agar kotak dianggap ada (kotak sebenarnya sekitar 4.000 piksel) |
+| `frista_photo_delay_sec` | `3` | Jeda awal sebelum mulai memantau kotak |
+| `frista_photo_retry_sec` | `4` | Jeda minimal antar klik "Ambil Foto" |
+| `frista_verif_wait_sec` | `20` | Menunggu hasil sebelum "Verifikasi Wajah" diklik lagi |
+
+Klik memakai mouse sungguhan lalu mengembalikan posisi kursor, jadi layar anjungan tidak boleh terkunci. Warna
+kotak dibaca dari isi jendela Frista (tidak terpengaruh jendela lain), tetapi bila Frista mengganti warna kotak,
+atur `frista_blue_min_pixels` atau ubah `frista_require_blue` ke `false`.
 
 Catatan:
 - Log `[belajar]` bisa memuat **nama atau data pasien** bila tampil di jendela. Jangan dibagikan tanpa disamarkan.

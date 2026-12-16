@@ -3,7 +3,7 @@
 Dokumen ini menjelaskan cara kerja sistem dari ujung ke ujung, supaya developer dapat memahami, memelihara,
 dan membangunnya ulang. Panduan pemasangan dan pemakaian ada di [PANDUAN.md](PANDUAN.md).
 
-- Versi yang dijelaskan: JEC Biometrik **1.5.0**, halaman web `biometrik` (Laravel 12, PHP 8.2).
+- Versi yang dijelaskan: JEC Biometrik **1.5.1**, halaman web `biometrik` (Laravel 12, PHP 8.2).
 - Bahasa: Indonesia. Nama berkas dan kode ditulis apa adanya.
 
 ---
@@ -224,14 +224,24 @@ stateDiagram-v2
    lalu `{ENTER}` di kolom password.
 7. Ketik nomor peserta ke `TkChild2` (mode raw). State `ready`, lalu pemantau dimulai.
 
-8. **Klik otomatis (v1.5.0).** Frista menunggu dua tekanan lagi: "Ambil Foto" (setelah kotak biru wajah muncul), lalu
-   "Verifikasi Wajah" (dengan "Batal" di bawahnya). `auto_click_frista` berjalan di thread terpisah setelah `ready`:
-   tunggu `frista_photo_delay_sec`, cari tombol kelas `Button` yang terlihat (`EnumChildWindows`), klik "Ambil Foto"
-   (diulang tiap `frista_photo_retry_sec` selama layar belum berganti), lalu klik "Verifikasi Wajah" begitu tampil.
-   Tombol dikenali dari teksnya; bila teks tidak terbaca dipakai susunan layar (satu tombol = Ambil Foto; dua tombol =
-   yang atas Verifikasi Wajah, bawahnya Batal). "Batal" tidak pernah dipilih. Hasilnya lalu ditangkap pemantau 5.7.
-   **Tombol Tk mengabaikan `BM_CLICK` dan pesan `WM_LBUTTON*` yang dikirim ke jendela** (diuji, tidak bereaksi),
-   jadi dipakai klik mouse sungguhan (`autoit.mouse_click`) setelah `SetForegroundWindow`, lalu kursor dikembalikan.
+8. **Klik otomatis sampai berhasil (v1.5.1).** Setelah `ready`, `auto_click_frista` berjalan di thread sendiri:
+   - **Ambil Foto** hanya diklik bila kotak biru deteksi wajah Frista terlihat pada 2 pembacaan berturut-turut
+     (`blue_box_present`: isi jendela dibaca lewat `PrintWindow`, lalu dihitung piksel biru murni 0,0,255 **per piksel**
+     dengan `array('I')`; ambang `frista_blue_min_pixels`). Frista sendiri yang memutuskan wajah pas, program hanya
+     menunggu tandanya.
+   - **Verifikasi Wajah** diklik begitu tampil, lalu program menunggu hasil `frista_verif_wait_sec`.
+   - **Gagal / tidak dikenali**: kotak pesan milik `frista.exe` yang bukan jendela utama dan tidak cocok pola sukses
+     ditutup (BM_CLICK pada tombol kotak pesan standar). Bila Frista kembali sendiri ke ambil foto, siklus berulang; bila
+     masih di layar verifikasi (dua tombol), tombol bawah ("Batal") diklik sekali untuk kembali. Ulangi sampai sukses
+     atau `frista_auto_max_sec`.
+   - Tombol dikenali dari teks (`ambil foto`, `verifikasi wajah`); bila teks tak terbaca dipakai susunan layar
+     (satu tombol = Ambil Foto; dua tombol = atas Verifikasi Wajah, bawah Batal).
+   - Tanda sukses (kotak pesan "berhasil verifikasi wajah") tetap ditangkap pemantau 5.7, yang menandai `verified`.
+
+   Dua jebakan yang ditemukan saat pengujian: **tombol Tk mengabaikan `BM_CLICK` dan `WM_LBUTTON*` yang dikirim ke
+   jendela**, jadi dipakai klik mouse sungguhan (`autoit.mouse_click` setelah `SetForegroundWindow`, kursor
+   dikembalikan); dan **mencari pola byte `FF 00 00` salah**, karena alfa 255 diikuti piksel hitam tampak sama, jadi
+   penghitungan harus sejajar per piksel.
 
 **Pelajaran penting (sumber bug nyata):**
 - **Tk punya fokus sendiri**, terpisah dari fokus Windows. `control_focus` tidak memindahkan fokus Tk. Pindah antar

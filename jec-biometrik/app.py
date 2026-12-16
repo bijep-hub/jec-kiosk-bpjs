@@ -16,6 +16,7 @@ Tambahan:
     GET /jendela?app=frista|finger        daftar jendela aplikasi (judul + teks), untuk menyelidiki
     GET /uji_login[?app=finger]           uji akun: buka aplikasi, login dengan config.json, laporkan hasilnya
 """
+import array
 import base64
 import ctypes
 import json
@@ -32,7 +33,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 APP_NAME = "JEC Biometrik"
-VERSION = "1.5.0"
+VERSION = "1.5.1"
 CREATE_NO_WINDOW = 0x08000000
 
 
@@ -82,14 +83,15 @@ DEFAULT_CONFIG = {
     "detect_app_closed": True,
     # true = baca teks jendela aplikasi sidik jari (WPF) lewat UI Automation, untuk deteksi dan mode belajar.
     "finger_uia": True,
-    # true = Frista: klik otomatis tombol "Ambil Foto", lalu "Verifikasi Wajah" (tombol "Batal" tidak pernah diklik).
+    # true = Frista: klik otomatis "Ambil Foto" (setelah wajah pas di kotak biru) lalu "Verifikasi Wajah".
+    # Bila verifikasi gagal / wajah tidak dikenali, kembali ke pengambilan foto sampai berhasil.
     "frista_auto_click": True,
-    # Jeda sebelum "Ambil Foto" pertama diklik, agar wajah pasien sempat terdeteksi (kotak biru).
-    "frista_photo_delay_sec": 3.0,
-    # Bila setelah klik "Ambil Foto" layar belum berganti, ulangi klik tiap sekian detik (wajah belum terdeteksi).
-    "frista_photo_retry_sec": 4.0,
-    # Batas waktu total klik otomatis; lewat dari ini pasien melanjutkan sendiri / pakai tombol manual.
-    "frista_auto_max_sec": 90,
+    "frista_photo_delay_sec": 3.0,        # jeda awal sebelum mulai memantau kotak biru
+    "frista_require_blue": True,          # true = tunggu kotak biru (wajah pas); false = klik setelah jeda saja
+    "frista_blue_min_pixels": 500,        # jumlah piksel biru murni minimal agar kotak dianggap ada
+    "frista_photo_retry_sec": 4.0,        # jeda minimal antar klik "Ambil Foto"
+    "frista_verif_wait_sec": 20.0,        # tunggu hasil sebelum "Verifikasi Wajah" diklik lagi
+    "frista_auto_max_sec": 170,           # batas total (halaman anjungan membatasi 3 menit)
 }
 
 
@@ -597,34 +599,154 @@ def pick_frista_button(buttons: list[dict], stage: str) -> dict | None:
     return None
 
 
+def blue_box_present(hwnd: int) -> bool:
+    """True bila kotak biru deteksi wajah Frista terlihat (garis biru murni 0,0,255 pada layar).
+
+    Frista menggambar kotak itu hanya bila wajah terdeteksi dan sesuai aturannya, jadi dipakai sebagai
+    tanda "wajah sudah pas, siap ambil foto". Isi jendela dibaca lewat PrintWindow (cadangan: BitBlt).
+    """
+    rc = _Rect()
+    _u32.GetWindowRect(hwnd, ctypes.byref(rc))
+    w, h = rc.r - rc.l, rc.b - rc.t
+    if w <= 0 or h <= 0:
+        return False
+    gdi = ctypes.windll.gdi32
+    sdc = _u32.GetDC(0)
+    mdc = gdi.CreateCompatibleDC(sdc)
+    bmp = gdi.CreateCompatibleBitmap(sdc, w, h)
+    old = gdi.SelectObject(mdc, bmp)
+    try:
+        # PrintWindow membaca isi jendela itu sendiri (tidak ikut jendela lain yang menutupi); 2 = PW_RENDERFULLCONTENT.
+        if not _u32.PrintWindow(hwnd, mdc, 2):
+            gdi.BitBlt(mdc, 0, 0, w, h, sdc, rc.l, rc.t, 0x00CC0020)  # cadangan: salin dari layar
+        bi = (ctypes.c_uint32 * 10)(40, w, (-h) & 0xFFFFFFFF, 0, 0, 0, 0, 0, 0, 0)
+        bi[3] = (32 << 16) | 1                                         # planes=1, bitcount=32
+        buf = ctypes.create_string_buffer(w * h * 4)
+        gdi.GetDIBits(mdc, bmp, 0, h, buf, bi, 0)
+        # Hitung per piksel (sejajar 4 byte): biru murni = B 255, G 0, R 0, alfa 0 atau 255. Menghitung pola
+        # byte biasa salah, karena alfa 255 diikuti piksel hitam juga tampak seperti "FF 00 00".
+        px = array.array("I")
+        px.frombytes(buf.raw)
+        blue = px.count(0x000000FF) + px.count(0xFF0000FF)
+        return blue >= int(CFG["frista_blue_min_pixels"])
+    finally:
+        gdi.SelectObject(mdc, old)
+        gdi.DeleteObject(bmp)
+        gdi.DeleteDC(mdc)
+        _u32.ReleaseDC(0, sdc)
+
+
+def frista_dialogs(main_hwnd: int) -> list[dict]:
+    """Kotak pesan Frista (jendela lain milik frista.exe selain jendela utama): judul, teks, tombol pertama."""
+    image = _IMAGES["frista"]
+    out: list[dict] = []
+
+    def cb(hwnd, _lp):
+        if hwnd == main_hwnd or not _u32.IsWindowVisible(hwnd):
+            return True
+        pid = ctypes.c_ulong()
+        _u32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if _process_image(pid.value) != image:
+            return True
+        n = _u32.GetWindowTextLengthW(hwnd)
+        tb = ctypes.create_unicode_buffer(n + 1)
+        _u32.GetWindowTextW(hwnd, tb, n + 1)
+        parts: list[str] = []
+        buttons: list[int] = []
+
+        def child_cb(ch, _l):
+            cn = ctypes.create_unicode_buffer(64)
+            _u32.GetClassNameW(ch, cn, 64)
+            if cn.value.lower() == "button":
+                buttons.append(ch)
+                return True
+            t2 = ctypes.create_unicode_buffer(512)
+            res = ctypes.c_size_t()
+            if _u32.SendMessageTimeoutW(ch, 0x000D, 512, t2, 0x0002, 200, ctypes.byref(res)) and t2.value.strip():
+                parts.append(t2.value.strip())
+            return True
+
+        _u32.EnumChildWindows(hwnd, _WNDENUMPROC(child_cb), 0)
+        out.append({"hwnd": hwnd, "title": tb.value, "text": " / ".join(parts), "button": buttons[0] if buttons else None})
+        return True
+
+    _u32.EnumWindows(_WNDENUMPROC(cb), 0)
+    return out
+
+
 def auto_click_frista(started) -> None:
-    """Setelah nomor terisi: klik 'Ambil Foto' (diulang bila wajah belum terdeteksi), lalu 'Verifikasi Wajah'."""
+    """Alur otomatis Frista sampai verifikasi berhasil:
+
+    1. Tunggu kotak biru (wajah pas), baru klik "Ambil Foto".
+    2. Klik "Verifikasi Wajah".
+    3. Bila gagal / wajah tidak dikenali (kotak pesan selain tanda sukses): tutup kotak pesan, kembali ke
+       pengambilan foto, ulangi dari langkah 1 sampai berhasil atau waktu habis.
+    "Batal" hanya diklik untuk kembali ke pengambilan foto setelah verifikasi gagal.
+    """
+    patterns = [re.compile(p, re.I) for p in CFG.get("frista_success_patterns", []) if p]
+
     def still_current() -> bool:
         with _state_lock:
-            return _state["since"] == started and _state["state"] == "ready"
+            return _state["since"] == started and _state["state"] == "ready" and not _state["verified"]
 
     def loop():
         end = time.time() + float(CFG["frista_auto_max_sec"])
         time.sleep(float(CFG["frista_photo_delay_sec"]))
-        last_foto = 0.0
+        last_foto = last_verif = 0.0
+        blue_hits = 0
+        failed = False
+        attempts = 0
         while time.time() < end and still_current():
             try:
                 hwnd = frista_main_hwnd()
                 if hwnd is None:
-                    return                                  # Frista sudah menutup
-                btns = visible_buttons(hwnd)
-                b = pick_frista_button(btns, "verif")
-                if b:
-                    click_button(b["hwnd"], hwnd)
-                    log.info("klik otomatis: Verifikasi Wajah")
-                    return
-                b = pick_frista_button(btns, "foto")
-                if b and time.time() - last_foto >= float(CFG["frista_photo_retry_sec"]):
-                    click_button(b["hwnd"], hwnd)
-                    last_foto = time.time()
-                    log.info("klik otomatis: Ambil Foto")
-                elif CFG["learn"] and btns:
-                    log.info("[belajar] tombol Frista: %s", [x["text"] for x in btns])
+                    return                                   # Frista sudah menutup
+                now = time.time()
+                for d in frista_dialogs(hwnd):
+                    joined = f"{d['title']} | {d['text']}"
+                    if any(p.search(joined) for p in patterns):
+                        return                               # tanda sukses: pemantau yang menandai selesai
+                    log.info("Verifikasi belum berhasil (%s); kembali ke pengambilan foto.", d["text"][:80] or d["title"])
+                    if d["button"]:
+                        _u32.PostMessageW(d["button"], 0x00F5, 0, 0)      # BM_CLICK pada tombol kotak pesan
+                    failed, last_verif, blue_hits = True, 0.0, 0
+                    time.sleep(1.0)
+                    break
+                else:
+                    btns = visible_buttons(hwnd)
+                    verif = pick_frista_button(btns, "verif")
+                    foto = pick_frista_button(btns, "foto")
+                    if verif:
+                        if failed and len(btns) >= 2:
+                            # Masih di layar verifikasi setelah gagal: "Batal" mengembalikan ke ambil foto.
+                            batal = next((b for b in btns if _RE_BATAL.search(b["text"])), btns[-1])
+                            if batal is not verif:
+                                click_button(batal["hwnd"], hwnd)
+                                log.info("klik otomatis: Batal (ulang pengambilan foto)")
+                                failed = False
+                                time.sleep(1.0)
+                        elif now - last_verif >= float(CFG["frista_verif_wait_sec"]):
+                            click_button(verif["hwnd"], hwnd)
+                            last_verif = now
+                            attempts += 1
+                            log.info("klik otomatis: Verifikasi Wajah (percobaan %d)", attempts)
+                    elif foto:
+                        failed = False
+                        if CFG["frista_require_blue"]:
+                            try:
+                                blue_hits = blue_hits + 1 if blue_box_present(hwnd) else 0
+                            except Exception as e:  # noqa: BLE001
+                                log.warning("kotak biru tak terbaca (%s); klik tanpa menunggu kotak", e)
+                                blue_hits = 2
+                        else:
+                            blue_hits = 2
+                        # Stabil 2 pembacaan berturut-turut agar kedipan tidak memicu foto.
+                        if blue_hits >= 2 and now - last_foto >= float(CFG["frista_photo_retry_sec"]):
+                            click_button(foto["hwnd"], hwnd)
+                            last_foto, blue_hits = now, 0
+                            log.info("klik otomatis: Ambil Foto (wajah pas di kotak)")
+                    elif CFG["learn"] and btns:
+                        log.info("[belajar] tombol Frista: %s", [x["text"] for x in btns])
             except Exception as e:  # noqa: BLE001
                 log.warning("klik otomatis Frista gagal: %s", e)
             time.sleep(0.5)
