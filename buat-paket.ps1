@@ -113,8 +113,9 @@ $zip = Join-Path $Keluar "JEC-Kiosk-Paket-$versi.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip, [IO.Compression.CompressionLevel]::Optimal, $true)
+Copy-Item $zip (Join-Path $Keluar 'JEC-Kiosk-Paket.zip') -Force      # nama tetap untuk tautan unduh terbaru
 $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
-"$hash  $(Split-Path $zip -Leaf)" | Set-Content (Join-Path $Keluar 'SHA256-paket.txt') -Encoding ASCII
+"$hash  JEC-Kiosk-Paket.zip" | Set-Content (Join-Path $Keluar 'SHA256-paket.txt') -Encoding ASCII
 Say ''
 Say ("Selesai: {0}  ({1:N0} MB)" -f $zip, ((Get-Item $zip).Length / 1MB)) Green
 Say "SHA256 : $hash"

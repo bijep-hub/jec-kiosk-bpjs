@@ -38,9 +38,9 @@ Tidak perlu akun GitHub, tidak perlu Git, dan tidak perlu mengetik perintah. And
 (sekitar 19 MB), mengekstraknya, lalu mengklik dua kali **`PASANG.bat`**. Pemasang menanyakan hal-hal sederhana dan
 mengerjakan sisanya.
 
-> **Dari mana berkas ZIP-nya?** Dari petugas IT JEC. Mintalah berkas **`JEC-Kiosk-Paket-x.y.z.zip`**
-> (dikirim lewat tautan unduhan, WhatsApp, atau flashdisk). Pengelola yang perlu membuatnya: lihat
-> [Untuk pengelola](#untuk-pengelola-membuat-dan-membagikan-paket).
+> **Unduh paketnya di sini, tanpa akun apa pun:**
+> **[JEC-Kiosk-Paket.zip](https://github.com/bijep-hub/jec-kiosk-pasang/releases/latest/download/JEC-Kiosk-Paket.zip)** (sekitar 19 MB).
+> Halaman unduhnya: [github.com/bijep-hub/jec-kiosk-pasang](https://github.com/bijep-hub/jec-kiosk-pasang).
 
 **Waktu:** sekitar 10 menit. Internet hanya dibutuhkan bila XAMPP belum terpasang (lihat Langkah 3).
 
@@ -105,14 +105,14 @@ Keluar dari layar penuh: tekan **Alt + F4**. Untuk mencoba dulu di jendela biasa
 | **E01** "Alat verifikasi belum siap" | Program verifikasi tidak berjalan. Jalankan `Start-ScheduledTask -TaskName "JEC Biometrik"` |
 | Aplikasi terbuka tetapi login ditolak | Periksa `username` dan `password` di `config.json`. Jangan dicoba berulang kali, akun bisa terkunci |
 | Aplikasi tidak terbuka sama sekali | Lokasi Frista atau aplikasi sidik jari salah. Jalankan `PASANG.bat` lagi, jawab **Y** pada "Ganti lokasi aplikasi dan akun?", lalu pilih berkas yang benar |
-| Nomor NIK terpotong 13 digit | Program verifikasi masih versi lama. Minta paket ZIP terbaru, lalu jalankan `PASANG.bat` lagi |
+| Nomor NIK terpotong 13 digit | Program verifikasi masih versi lama. Unduh paket ZIP terbaru, lalu jalankan `PASANG.bat` lagi |
 | Keyboard dan mouse terkunci | Tunggu sebentar, terlepas otomatis. Bila tidak, tekan Ctrl + Alt + Del dan tutup `jec-biometrik` lewat Task Manager |
 
 Daftar lengkap kode kesalahan ada di [`docs/PANDUAN.md`](docs/PANDUAN.md).
 
 ### Memperbarui ke versi baru
 
-Minta berkas ZIP versi terbaru dari petugas IT, ekstrak, lalu klik dua kali `PASANG.bat` lagi. Pengaturan (`.env`) dan akun
+Unduh berkas ZIP terbaru dari tautan di atas, ekstrak, lalu klik dua kali `PASANG.bat` lagi. Pengaturan (`.env`) dan akun
 (`config.json`) yang sudah ada tidak diubah, dan pemasang tidak menanyakan akun lagi kecuali Anda memilih menggantinya.
 
 ### Untuk teknisi dan beberapa komputer
@@ -244,7 +244,7 @@ pintasan `MULAI-ANJUNGAN-LAYAR-PENUH.bat` ke folder yang terbuka.
 
 </details>
 
-### Untuk pengelola: membuat dan membagikan paket
+### Untuk pengelola: membuat dan menerbitkan paket baru
 
 Di komputer pengelola (yang punya kode ini, XAMPP, dan Composer), jalankan di PowerShell dari folder utama:
 
@@ -252,10 +252,11 @@ Di komputer pengelola (yang punya kode ini, XAMPP, dan Composer), jalankan di Po
 powershell -ExecutionPolicy Bypass -File .\buat-paket.ps1
 ```
 
-Hasilnya `paket\JEC-Kiosk-Paket-<versi>.zip` (sekitar 19 MB) dan `paket\SHA256-paket.txt`. Paket tidak memuat `.env`, `config.json`,
-log, maupun akun apa pun. Bagikan berkas ZIP-nya lewat Google Drive (pilih *Anyone with the link*), WhatsApp, atau flashdisk.
-Buat paket baru setiap ada versi baru. Tambahkan `-DenganPhp` bila ingin PHP ikut di dalam paket (ukuran naik sekitar 28 MB,
-pemakai tidak perlu memasang XAMPP).
+Hasilnya di folder `paket\`: `JEC-Kiosk-Paket-<versi>.zip`, `JEC-Kiosk-Paket.zip` (nama tetap), dan `SHA256-paket.txt`.
+Paket tidak memuat `.env`, `config.json`, log, maupun akun apa pun. Untuk menerbitkannya, buat rilis baru di
+[jec-kiosk-pasang](https://github.com/bijep-hub/jec-kiosk-pasang/releases) dengan melampirkan `JEC-Kiosk-Paket.zip` dan `SHA256-paket.txt`;
+tautan unduh di atas otomatis menunjuk ke rilis terbaru. Tambahkan `-DenganPhp` bila ingin PHP ikut di dalam paket
+(ukuran naik sekitar 28 MB, pemakai tidak perlu memasang XAMPP).
 
 ## Keamanan
 
