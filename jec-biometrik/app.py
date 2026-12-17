@@ -34,7 +34,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 APP_NAME = "JEC Biometrik"
-VERSION = "1.5.9"
+VERSION = "1.5.10"
 CREATE_NO_WINDOW = 0x08000000
 
 
@@ -344,13 +344,29 @@ def prewarm_frista() -> str:
         log.info("prewarm: Frista siap di latar (%.1f dtk).", _prewarm_at - t0)
         stamp = _prewarm_at
 
-        def expire():
+        def jaga():
+            """Frista kadang membuka lagi jendelanya sendiri (Tk selesai memuat, atau mengambil fokus).
+            Selama disiapkan di latar, kecilkan lagi segera; tutup bila tak terpakai terlalu lama."""
             global _prewarm_at
+            akhir = time.time() + PREWARM_TTL_SEC
+            while _prewarm_at == stamp and time.time() < akhir:
+                if _run_lock.locked():
+                    return                                   # verifikasi dimulai: makro yang mengambil alih
+                try:
+                    if not window_exists(login):
+                        _prewarm_at = 0.0                   # Frista ditutup pihak lain
+                        return
+                    if not (autoit.win_get_state(login) & 16):
+                        autoit.win_set_state(login, 6)
+                        log.info("prewarm: jendela Frista muncul sendiri, dikecilkan lagi.")
+                except Exception:
+                    pass
+                time.sleep(0.3)
             if _prewarm_at == stamp and not _run_lock.locked():
                 log.info("prewarm: tak terpakai %d dtk, Frista ditutup.", PREWARM_TTL_SEC)
                 _prewarm_at = 0.0
                 kill_process("frista.exe")
-        threading.Timer(PREWARM_TTL_SEC, expire).start()
+        threading.Thread(target=jaga, daemon=True).start()
         return "siap"
     except Exception as e:  # noqa: BLE001
         log.warning("prewarm gagal: %s", e)
@@ -447,7 +463,14 @@ def macro_finger(noka: str | None) -> None:
     T = CFG["timeout_sec"]
     win = "[TITLE:" + CFG["finger_title"] + "]"
 
+    global _prewarm_at
     set_state("starting", "finger", "Membuka aplikasi sidik jari")
+    if _prewarm_lock.locked():                                   # pasien memilih sidik jari: batalkan Frista di latar
+        wait_until(lambda: not _prewarm_lock.locked(), T, 0.2)
+    if _prewarm_at:
+        _prewarm_at = 0.0
+        kill_process("frista.exe")                               # jangan sampai Frista menutupi aplikasi sidik jari
+        log.info("Frista di latar ditutup: pasien memakai sidik jari.")
     kill_process("After.exe")
     launch(CFG["finger_path"])
 
