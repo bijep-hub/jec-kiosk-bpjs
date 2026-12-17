@@ -36,6 +36,7 @@ Route::post('/biometrik/bantuan', function (Request $request) {
     Log::warning('Anjungan: pasien meminta bantuan petugas', [
         'metode' => substr((string) $request->input('metode'), 0, 20),
         'gagal'  => (int) $request->input('gagal'),
+        'kode'   => substr((string) $request->input('kode'), 0, 8),
     ]);
     return response()->json(['ok' => true]);
 })->middleware('throttle:6,1');

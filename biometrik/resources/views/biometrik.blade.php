@@ -183,6 +183,47 @@
         #nikmsg { display: none; margin-top: 18px; padding: 18px 20px; border-radius: var(--r-md); background: var(--info-bg); border: 1.5px solid #c2defa; color: var(--navy); }
         #nikmsg.err { background: var(--err-bg); border-color: #efb4af; color: var(--err); }
 
+        /* Kartu BPJS hijau */
+        .card.c1 { --g1: #14803a; --g2: #4cc35f; }
+
+        /* Jeda login otomatis: hitung mundur besar */
+        .hold { display: none; margin-top: 16px; padding: 16px 12px 6px; text-align: center; border-top: 1.5px dashed #b4d4f1; }
+        .hold.on { display: block; }
+        .hold .num { font-family: var(--display); font-weight: 800; font-size: clamp(3.2rem, 9vh, 5.6rem); line-height: 1; color: var(--blue); font-variant-numeric: tabular-nums; }
+        .hold .unit { display: block; margin-top: 2px; font-weight: 700; color: var(--muted); }
+        .hold p { margin: 10px 0 0; padding: 10px 14px; border-radius: var(--r-md); background: #fff3cd; border: 1.5px solid #f0c75a; color: #5c4300; font-weight: 700; font-size: 1.05rem; }
+
+        /* Petunjuk bergambar saat verifikasi */
+        #guide { display: none; margin-top: 16px; padding: 16px 18px; border-radius: var(--r-md); background: #fff; border: 1.5px solid #c2defa; text-align: center; color: var(--navy); }
+        #guide svg { display: none; width: 150px; height: auto; flex: none; }
+        #guide[data-kind="face"] .g-face, #guide[data-kind="finger"] .g-finger { display: block; }
+        #guide p { margin: 0; font-weight: 700; font-size: 1.08rem; text-align: left; }
+        #guide .gwrap { display: flex; align-items: center; gap: 18px; justify-content: center; }
+        .verifying .methods, .verifying #h-metode + .hint { display: none; }          /* saat verifikasi: sisakan ruang untuk hitung mundur dan petunjuk */
+        .g-frame { animation: gframe 1.8s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+        .g-head { animation: ghead 3.2s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+        .g-pad { animation: gpress 2s ease-in-out infinite; }
+        .g-ring { animation: gring 2s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+        @keyframes gframe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.04); opacity: .6; } }
+        @keyframes ghead { 0%, 100% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
+        @keyframes gpress { 0%, 35% { transform: translateY(-16px); } 55%, 80% { transform: translateY(0); } 100% { transform: translateY(-16px); } }
+        @keyframes gring { 0%, 45% { opacity: 0; transform: scale(.8); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.25); } }
+
+        /* Aksi saat verifikasi gagal */
+        #failact { display: none; margin-top: 14px; gap: 12px; }
+        #failact.open { display: grid; }
+        .btn.pri { color: #fff; background: var(--grad-primary); box-shadow: 0 14px 26px -14px rgba(10, 99, 201, .8); }
+        .btn.sec { color: var(--navy); background: rgba(255, 255, 255, .85); border-color: #9cc6ec; }
+        .btn:disabled { opacity: .55; cursor: default; }
+        #failcount, #ffcount { margin: 2px 0 0; text-align: center; color: var(--muted); font-weight: 600; }
+        #failhelpmsg, #ffhelpmsg { margin: 0; text-align: center; font-weight: 700; color: var(--ok); }
+        #framefail .ff .btn { width: 100%; margin-top: 12px; }
+
+        /* Pita internet terputus (menu depan) */
+        #netbar { display: none; align-items: center; gap: 12px; padding: 14px 20px; border-radius: var(--r-md); background: #fff3cd; border: 2px solid #f0c75a; color: #5c4300; font-weight: 700; font-size: clamp(1rem, 2vh, 1.2rem); }
+        #netbar.on { display: flex; }
+        #netbar svg { width: 28px; height: 28px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
         /* Petugas (tersembunyi) */
         .staff { display: none; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--muted); font-size: .9rem; }
         .staff .lbl { margin-right: 4px; }
@@ -360,7 +401,7 @@
         #pincancel { width: 100%; margin-top: 12px; min-height: 52px; }
         #idlebar {
             position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10; display: none;
-            max-width: min(92vw, 680px); padding: 14px 26px; border-radius: var(--r-pill);
+            max-width: min(92vw, 720px); padding: 18px 30px; font-size: 1.2rem; border-radius: var(--r-pill);
             background: var(--amber); color: var(--ink); font-weight: 700; text-align: center; box-shadow: 0 12px 30px -10px rgba(12, 45, 74, .45);
         }
 
@@ -462,10 +503,11 @@
                 <div class="menu-bar" aria-hidden="true"></div>
                 <p class="menu-lead" data-t="home_lead">Silakan pilih layanan yang Anda butuhkan</p>
             </div>
+            <div id="netbar" role="status" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.800a15 15 0 0 1 20 0M5 12.500a10 10 0 0 1 14 0M8.500 16.200a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"/></svg><span data-t="net_off">Koneksi internet terputus.</span></div>
             <div class="home-grid">
                 <button type="button" class="card c1" data-go="bpjs">
                     <span class="wave"></span>
-                    <span class="ico"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(-12 60 60)"><rect x="14" y="28" width="92" height="62" rx="9" fill="#fff"/><circle cx="33" cy="46" r="7.5" fill="#2080c8"/><rect x="45" y="42" width="48" height="7" rx="3.5" fill="#2080c8"/><rect x="22" y="62" width="76" height="7" rx="3.5" fill="#cfe1f5"/><rect x="22" y="75" width="40" height="6" rx="3" fill="#cfe1f5"/></g><path d="M12 94C44 108 82 98 110 70" fill="none" stroke="#38b048" stroke-width="9" stroke-linecap="round"/></svg></span>
+                    <span class="ico"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(-12 60 60)"><rect x="14" y="28" width="92" height="62" rx="9" fill="#fff"/><circle cx="33" cy="46" r="7.5" fill="#2080c8"/><rect x="45" y="42" width="48" height="7" rx="3.5" fill="#2080c8"/><rect x="22" y="62" width="76" height="7" rx="3.5" fill="#cfe1f5"/><rect x="22" y="75" width="40" height="6" rx="3" fill="#cfe1f5"/></g><path d="M12 94C44 108 82 98 110 70" fill="none" stroke="#d6f8b4" stroke-width="9" stroke-linecap="round"/></svg></span>
                     <span class="sep"></span>
                     <span><strong data-t="c1t">BPJS</strong><small data-t="c1d">Pendaftaran pasien dengan jaminan BPJS</small></span>
                     <span class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>
@@ -589,9 +631,30 @@
                 <div id="loading" role="status" aria-live="polite">
                     <div class="top"><div class="spin"></div><div id="loading-text"></div></div>
                     <div class="bar"><i id="loading-bar"></i></div>
+                    <div class="hold" id="hold"><div class="num" id="holdnum">0</div><span class="unit" id="holdunit"></span><p data-t="hold_t">Mohon tunggu. Jangan sentuh layar, mouse, atau keyboard sampai muncul tulisan "Siap".</p></div>
+                </div>
+
+                <div id="guide" data-kind="face" aria-live="off">
+                    <div class="gwrap"><svg class="g-face" viewBox="0 0 220 170" aria-hidden="true">
+                        <g class="g-frame" fill="none" stroke="#0a63c9" stroke-width="7" stroke-linecap="round"><path d="M22 52V30a8 8 0 0 1 8-8h22M168 22h22a8 8 0 0 1 8 8v22M198 118v22a8 8 0 0 1-8 8h-22M52 148H30a8 8 0 0 1-8-8v-22"/></g>
+                        <g class="g-head"><ellipse cx="110" cy="84" rx="38" ry="48" fill="#e6f2fd" stroke="#0b3c7d" stroke-width="5"/><circle cx="96" cy="76" r="4.500" fill="#0b3c7d"/><circle cx="124" cy="76" r="4.500" fill="#0b3c7d"/><path d="M96 102c8 8 20 8 28 0" fill="none" stroke="#0b3c7d" stroke-width="5" stroke-linecap="round"/></g>
+                    </svg>
+                    <svg class="g-finger" viewBox="0 0 220 170" aria-hidden="true">
+                        <rect x="46" y="104" width="128" height="46" rx="12" fill="#0b3c7d"/><rect x="62" y="114" width="96" height="14" rx="7" fill="#19b4e6"/>
+                        <ellipse class="g-ring" cx="110" cy="121" rx="44" ry="12" fill="none" stroke="#38b048" stroke-width="5"/>
+                        <g class="g-pad"><path d="M92 22h36a10 10 0 0 1 10 10v54c0 10-8 18-18 18h-20c-10 0-18-8-18-18V32a10 10 0 0 1 10-10z" fill="#f3c9a8" stroke="#0b3c7d" stroke-width="5"/><path d="M98 78c0-8 24-8 24 0M98 88c0-12 24-12 24 0" fill="none" stroke="#b9805a" stroke-width="3.500" stroke-linecap="round"/></g>
+                    </svg>
+                    <p id="guide-t"></p></div>
                 </div>
 
                 <div id="status" role="status" aria-live="polite"></div>
+                <div id="failact">
+                    <button type="button" class="btn pri" id="failretry" data-t="fail_retry">Coba lagi</button>
+                    <button type="button" class="btn pri" id="failhelp" data-t="fail_help">Panggil petugas</button>
+                    <button type="button" class="btn sec" id="failhome" data-t="fail_home">Kembali ke menu</button>
+                    <p id="failhelpmsg" role="status"></p>
+                    <p id="failcount"></p>
+                </div>
                 <div id="hintbox" role="status" aria-live="polite">
                     <strong id="hint-t"></strong>
                     <ul id="hint-list"></ul>
@@ -624,7 +687,11 @@
         <div class="ff">
             <h3 data-t="ff_t">Halaman pendaftaran belum bisa dibuka</h3>
             <p data-t="ff_d">Koneksi ke layanan pendaftaran terputus. Silakan coba lagi, atau hubungi petugas pendaftaran.</p>
-            <button type="button" id="ffretry" data-t="ff_retry">Coba lagi</button>
+            <button type="button" id="ffretry" class="btn pri" data-t="ff_retry">Coba lagi</button>
+            <button type="button" id="ffhelp" class="btn pri" data-t="fail_help">Panggil petugas</button>
+            <button type="button" id="ffhome" class="btn sec" data-t="fail_home">Kembali ke menu</button>
+            <p id="ffhelpmsg" role="status"></p>
+            <p id="ffcount"></p>
         </div>
     </div>
 </div>
@@ -730,6 +797,13 @@
             ok_sep_manual: 'Verifikasi selesai. Tekan tombol di bawah untuk lanjut ke pendaftaran.',
             stop_done: '{label}: aplikasi sudah ditutup.',
             stop_none: '{label}: aplikasi sudah tertutup atau tidak sedang berjalan.',
+            hold_t: 'Mohon tunggu. Jangan sentuh layar, mouse, atau keyboard sampai muncul tulisan "Siap".', hold_sec: 'detik lagi',
+            guide_face: 'Setelah "Siap": hadap lurus ke kamera, wajah di dalam bingkai, lalu diam sejenak.',
+            guide_finger: 'Setelah "Siap": tempelkan ujung jari di pemindai dan jangan digeser.',
+            fail_retry: 'Coba lagi', fail_help: 'Panggil petugas', fail_home: 'Kembali ke menu',
+            fail_count: 'Kembali ke menu otomatis dalam {n} detik', fail_help_ok: 'Petugas sudah diberi tahu. Mohon tunggu di tempat Anda.',
+            net_off: 'Koneksi internet terputus. Pendaftaran online belum bisa dibuka. Silakan menuju loket pendaftaran.',
+            ff_help_ok: 'Petugas sudah diberi tahu. Mohon tunggu di tempat Anda.',
             idle_warn: 'Layar akan kembali ke awal dalam {n} detik. Sentuh layar untuk melanjutkan.',
             idle_warn_done: 'Layar akan kembali ke awal dalam {n} detik.',
             // Pesan error untuk pasien (rincian teknis hanya di konsol browser petugas)
@@ -807,6 +881,13 @@
             ok_sep_manual: 'Verification complete. Press the button below to continue to registration.',
             stop_done: '{label}: the app was closed.',
             stop_none: '{label}: the app is already closed or not running.',
+            hold_t: 'Please wait. Do not touch the screen, mouse, or keyboard until "Ready" appears.', hold_sec: 'seconds left',
+            guide_face: 'When "Ready": face the camera straight on, keep your face inside the frame, and hold still.',
+            guide_finger: 'When "Ready": press your fingertip on the scanner and do not slide it.',
+            fail_retry: 'Try again', fail_help: 'Call staff', fail_home: 'Back to menu',
+            fail_count: 'Returning to the menu in {n} seconds', fail_help_ok: 'Staff have been notified. Please wait where you are.',
+            net_off: 'No internet connection. Online registration cannot be opened. Please go to the registration counter.',
+            ff_help_ok: 'Staff have been notified. Please wait where you are.',
             idle_warn: 'The screen will return to the start in {n} seconds. Touch the screen to continue.',
             idle_warn_done: 'The screen will return to the start in {n} seconds.',
             e01: 'The verification tool on this computer is not ready. Please contact the staff.',
@@ -840,6 +921,7 @@
     const openBtns = [...document.querySelectorAll('[data-action="frista"],[data-action="finger"]')];
     const stopBtns = [...document.querySelectorAll('[data-action^="stop-"]')];
     const stepEls = [...document.querySelectorAll('#steps li')];
+    const guideEl = document.getElementById('guide');
     const langBtns = [...document.querySelectorAll('[data-lang]')];
 
     // Aksi -> path di JEC Biometrik. needNoka = perlu nomor peserta.
@@ -856,8 +938,51 @@
     let phase = 'input';                             // input | verify | done
     let busy = false, loader = null, watcher = null, lastNoka = '';
     let currentStop = null, manualTimer = null, verifiedTimer = null;
-    let lastAct = Date.now();
-    const touch = () => { lastAct = Date.now(); };
+    let lastAct = Date.now(), verifyStart = 0;
+    const touch = () => { lastAct = Date.now(); if (failTimer) failLeft = FAIL_BACK_SEC; if (ffTimer) ffLeft = FAIL_BACK_SEC; };
+
+    // Kirim permintaan bantuan ke petugas (dicatat di log server, tanpa data pribadi).
+    async function postHelp(metode, gagal, kode) {
+        const tok = document.querySelector('meta[name="csrf-token"]');
+        try {
+            await fetch(@json(url('/biometrik/bantuan')), { method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': tok ? tok.content : '' },
+                body: JSON.stringify({ metode, gagal: gagal || 0, kode: kode || '' }) });
+        } catch (e) { /* pasien tetap diberi tahu untuk menemui petugas */ }
+    }
+
+    // Saat verifikasi gagal: Coba lagi / Panggil petugas / Kembali ke menu, dan kembali otomatis ke menu.
+    const FAIL_BACK_SEC = 30;
+    const failAct = document.getElementById('failact');
+    const failCountEl = document.getElementById('failcount');
+    const failRetryBtn = document.getElementById('failretry');
+    const failHelpBtn = document.getElementById('failhelp');
+    const failHelpMsg = document.getElementById('failhelpmsg');
+    const FAIL_ACT_CODES = ['E01', 'E02', 'E03', 'E05', 'E06', 'E07', 'E08', 'E11', 'E99'];
+    let failTimer = null, failLeft = 0, failCode = '', lastAction = null;
+    function renderFailCount() { failCountEl.textContent = failTimer ? t('fail_count', { n: failLeft }) : ''; }
+    function hideFailAct() {
+        if (failTimer) { clearInterval(failTimer); failTimer = null; }
+        failAct.classList.remove('open'); failHelpMsg.textContent = ''; failHelpBtn.disabled = false;
+    }
+    function showFailAct(code) {
+        hideFailAct();
+        failCode = code;
+        failRetryBtn.style.display = (lastAction && valid()) ? '' : 'none';
+        failAct.classList.add('open');
+        failLeft = FAIL_BACK_SEC; renderFailCount();
+        failTimer = setInterval(() => {
+            if (--failLeft <= 0) { resetAll(); return; }
+            renderFailCount();
+        }, 1000);
+    }
+    failRetryBtn.addEventListener('click', () => { const a = lastAction; hideFailAct(); hideStatus(); if (a && valid()) call(a); });
+    failHelpBtn.addEventListener('click', async () => {
+        failHelpBtn.disabled = true;
+        await postHelp(lastAction === 'finger' ? 'sidik jari' : 'wajah', lastFails, failCode);
+        failHelpMsg.textContent = t('fail_help_ok');
+    });
+    document.getElementById('failhome').addEventListener('click', () => resetAll());
 
     // 13 digit = nomor kartu BPJS, 16 digit = NIK KTP
     const valid = () => /^(\d{13}|\d{16})$/.test(nokaEl.value);
@@ -881,8 +1006,9 @@
     function fail(code, detail) {
         if (detail) console.warn('[anjungan] ' + code + ':', detail);
         show(code.toLowerCase(), 'err', {}, code);
+        if (FAIL_ACT_CODES.includes(code) && view === 'bpjs') showFailAct(code); else hideFailAct();
     }
-    function hideStatus() { st = null; renderStatus(); }
+    function hideStatus() { st = null; renderStatus(); hideFailAct(); }
 
     // ---------------------------------------------------------------- Bahasa
     function applyLang() {
@@ -891,7 +1017,7 @@
         document.querySelectorAll('[data-t-ph]').forEach(el => el.placeholder = t(el.dataset.tPh));
         document.querySelectorAll('[data-t-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.tAria)));
         langBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
-        renderStatus();
+        renderStatus(); renderFailCount();
         refresh();
     }
     langBtns.forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; touch(); applyLang(); }));
@@ -913,6 +1039,11 @@
         document.querySelectorAll('.panel .back').forEach(b => b.disabled = locked);
         doneBtn.style.display = (MANUAL && phase === 'verify') ? 'block' : 'none';
         doneBtn.disabled = !!loader || busy;           // aktif setelah aplikasi siap
+        const kind = currentStop === 'stop-finger' ? 'finger' : 'face';
+        guideEl.dataset.kind = kind;
+        guideEl.style.display = phase === 'verify' ? 'block' : 'none';
+        document.body.classList.toggle('verifying', phase === 'verify');
+        document.getElementById('guide-t').textContent = t('guide_' + kind);
 
         let active = 1;
         if (phase === 'verify') active = 3;
@@ -977,6 +1108,7 @@
     const loadingText = document.getElementById('loading-text');
     const loadingBar = document.getElementById('loading-bar');
     let readyTimer = null, realSignal = false, stateKey = null;
+    const holdEl = document.getElementById('hold'), holdNum = document.getElementById('holdnum'), holdUnit = document.getElementById('holdunit');
 
     function stopReadyPoll() {
         if (readyTimer) { clearInterval(readyTimer); readyTimer = null; }
@@ -1014,6 +1146,7 @@
     }
     function stopLoading() {
         stopReadyPoll();
+        holdEl.classList.remove('on');
         if (loader) { clearInterval(loader); loader = null; }
         loadingEl.style.display = 'none';
         loadingBar.style.width = '0';
@@ -1030,6 +1163,10 @@
             loadingText.textContent = (stateKey || s < estSec)
                 ? t('load_prep', { label, state: t(stateKey || 'st_default'), s: Math.floor(s) })
                 : t('load_almost', { label });
+            const sisa = Math.ceil(estSec - s);
+            holdNum.textContent = sisa > 0 ? sisa : '\u2026';
+            holdUnit.textContent = sisa > 0 ? t('hold_sec') : '';
+            holdEl.classList.add('on');
             if (!realSignal && s > estSec + 20) stopLoading();
         };
         loader = setInterval(tick, 250);
@@ -1057,11 +1194,23 @@
         const ok = await reachable(url);
         if (frameUrl !== url || frameEl.style.display !== 'flex') return;       // sudah ditutup atau berganti
         if (ok) iframeEl.src = url;
-        else { iframeEl.style.display = 'none'; failEl.style.display = 'grid'; }
+        else { iframeEl.style.display = 'none'; failEl.style.display = 'grid'; ffStart(); }
     }
-    document.getElementById('ffretry').addEventListener('click', () => { if (frameUrl) loadFrame(frameUrl); });
+    // Layanan pendaftaran tidak terjangkau: Coba lagi / Panggil petugas / Kembali, dan kembali otomatis.
+    let ffTimer = null, ffLeft = 0;
+    const ffCount = document.getElementById('ffcount'), ffHelpMsg = document.getElementById('ffhelpmsg'), ffHelpBtn = document.getElementById('ffhelp');
+    function ffRender() { ffCount.textContent = ffTimer ? t('fail_count', { n: ffLeft }) : ''; }
+    function ffStop() { if (ffTimer) { clearInterval(ffTimer); ffTimer = null; } ffRender(); ffHelpMsg.textContent = ''; ffHelpBtn.disabled = false; }
+    function ffStart() {
+        ffStop(); ffLeft = FAIL_BACK_SEC; ffRender();
+        ffTimer = setInterval(() => { if (--ffLeft <= 0) { closeFrame(); return; } ffRender(); }, 1000);
+    }
+    document.getElementById('ffretry').addEventListener('click', () => { ffStop(); if (frameUrl) loadFrame(frameUrl); });
+    ffHelpBtn.addEventListener('click', async () => { ffHelpBtn.disabled = true; await postHelp('pendaftaran', 0, 'NET'); ffHelpMsg.textContent = t('ff_help_ok'); });
+    document.getElementById('ffhome').addEventListener('click', () => closeFrame());
 
     function closeFrame() {
+        ffStop();
         if (frameTimer) { clearInterval(frameTimer); frameTimer = null; }
         frameEl.style.display = 'none';
         frameUrl = ''; failEl.style.display = 'none'; iframeEl.style.display = 'block';
@@ -1357,6 +1506,8 @@
             stopWatch();
         }
 
+        hideFailAct();
+        if (a.needNoka) lastAction = key;
         busy = true; refresh();
         show('running', 'info', { label: t(a.labelKey) });
         try {
@@ -1370,7 +1521,7 @@
             const text = (await res.text()).trim();
             if (res.ok) {
                 if (nokaValue) {
-                    phase = 'verify';
+                    phase = 'verify'; verifyStart = Date.now();
                     const stopKey = key === 'frista' ? 'stop-frista' : 'stop-finger';
                     currentStop = stopKey;
                     if (MANUAL) startManual(stopKey); else startWatch(nokaValue, stopKey);
@@ -1395,8 +1546,8 @@
 
     // ---------------------------------------------------------------- Pasien berikutnya / kembali otomatis
     function resetAll() {
-        stopWatch(); stopLoading(); clearSep();
-        phase = 'input';
+        stopWatch(); stopLoading(); clearSep(); hideFailAct(); ffStop();
+        phase = 'input'; lastAction = null;
         nokaEl.value = '';
         againEl.style.display = 'none';
         lang = CFG.lang;                                          // bahasa kembali ke bawaan untuk pasien berikutnya
@@ -1421,8 +1572,24 @@
         if (!limit || !dirty || busy || loader) { hideIdle(); return; }
         const left = Math.ceil(limit - (Date.now() - lastAct) / 1000);
         if (left <= 0) { resetAll(); return; }
-        if (left <= 10) showIdle(left); else hideIdle();
+        if (left <= 15) showIdle(left); else hideIdle();
     }, 1000);
+    // Penjaga: bila verifikasi menggantung lebih dari 4 menit (melebihi batas 3 menit), paksa kembali ke menu.
+    setInterval(() => {
+        if (phase === 'verify' && verifyStart && Date.now() - verifyStart > 240000) { verifyStart = 0; resetAll(); }
+    }, 5000);
+
+    // Pita peringatan di menu depan bila layanan pendaftaran online tidak terjangkau (internet putus).
+    const netBar = document.getElementById('netbar');
+    let netUrl = '';
+    try { netUrl = new URL(CFG.sepUrl || CFG.umumUrl || CFG.janjiUrl || '', location.href).origin + '/'; } catch (e) { netUrl = ''; }
+    async function netCheck() {
+        if (!netUrl || netUrl === location.origin + '/') return;
+        const ok = navigator.onLine !== false && await reachable(netUrl);
+        netBar.classList.toggle('on', !ok);
+    }
+    netCheck(); setInterval(netCheck, 30000);
+    window.addEventListener('online', netCheck); window.addEventListener('offline', netCheck);
 
     // Jam dan tanggal di menu depan (zona waktu Jakarta)
     function tickClock() {

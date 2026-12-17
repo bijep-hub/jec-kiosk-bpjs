@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 return [
 
@@ -44,7 +44,7 @@ return [
         'umum_url'         => env('ANJUNGAN_UMUM_URL', 'https://patient-identity-jec.web.app/self-service/registration'), // kartu Umum / Asuransi
         'janji_url'        => env('ANJUNGAN_JANJI_URL', 'https://patient-identity-jec.web.app/self-service/appointment'), // kartu Janji temu
         'sep_mode'         => env('ANJUNGAN_SEP_MODE', 'embed'),          // embed = tampil di dalam halaman | redirect = pindah halaman
-        'version'          => '1.7.0', // versi halaman anjungan (tampil kecil di pojok kiri bawah); samakan dengan rilis
+        'version' => '1.7.1', // versi halaman anjungan (tampil kecil di pojok kiri bawah); samakan dengan rilis
         'staff_pin'        => env('ANJUNGAN_STAFF_PIN', ''),              // PIN untuk membuka tombol petugas (tekan lama logo 3 detik); kosong = tanpa PIN
         'sep_max_seconds'  => (int) env('ANJUNGAN_SEP_MAX_SECONDS', 600), // batas waktu mode embed, lalu kembali ke awal
         'lang'             => env('ANJUNGAN_LANG', 'id'),                 // id | en
