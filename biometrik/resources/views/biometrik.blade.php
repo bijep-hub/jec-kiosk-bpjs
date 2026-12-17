@@ -931,7 +931,7 @@
         'stop-frista': { path: '/stop_exe',        needNoka: false, labelKey: 'a_stop_frista' },
         'stop-finger': { path: '/stop_finger_exe', needNoka: false, labelKey: 'a_stop_finger' },
     };
-    const EST_SEC = { 'frista': 10, 'finger': 8 };   // perkiraan detik sampai aplikasi siap
+    const EST_SEC = { 'frista': 12, 'finger': 8 };   // perkiraan detik sampai aplikasi siap
     const POLL_MS = 5000, MAX_MS = 180000;           // berhenti menunggu verifikasi setelah 3 menit
     const MAX_FAILS = 3;                             // gagal cek vClaim berturut-turut sebelum menyerah
 
@@ -1374,8 +1374,6 @@
         document.body.classList.add('view-' + v);
         nikEl.value = ''; nikMsg.style.display = 'none'; nikRefresh();
         touch();
-        // Pasien masuk menu BPJS: siapkan Frista di latar selagi pasien mengetik nomor (membuka Frista bisa 6-25 detik).
-        if (v === 'bpjs') fetch(BIO + '/siapkan_frista').catch(() => {});
     }
     // Umum/Asuransi dan Janji temu: langsung ke web pendaftaran, tanpa nomor BPJS dan tanpa verifikasi.
     function openDirect(url) {

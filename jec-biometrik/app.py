@@ -34,7 +34,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 APP_NAME = "JEC Biometrik"
-VERSION = "1.5.10"
+VERSION = "1.5.11"
 CREATE_NO_WINDOW = 0x08000000
 
 
@@ -133,9 +133,6 @@ logging.getLogger("werkzeug").setLevel(logging.ERROR)
 _state_lock = threading.Lock()
 _state = {"state": "idle", "app": None, "message": "", "since": time.time(), "verified": False, "fails": 0}
 _run_lock = threading.Lock()
-_prewarm_lock = threading.Lock()       # sedang menyiapkan Frista di latar
-_prewarm_at = 0.0                     # waktu Frista siap di latar (0 = tidak ada)
-PREWARM_TTL_SEC = 600                 # Frista yang disiapkan tapi tak terpakai ditutup setelah 10 menit
 
 
 def set_state(state: str, app: str | None = None, message: str = "") -> None:
@@ -242,18 +239,9 @@ def macro_frista(noka: str | None) -> None:
     login = title_spec(CFG["frista_login_title"])
     main = title_spec(CFG["frista_main_title"])
 
-    global _prewarm_at
     set_state("starting", "frista", "Membuka Frista")
-    # Frista yang sudah disiapkan di latar (lihat prewarm_frista) dipakai langsung: membuka Frista
-    # memakan 6-25 detik, sedangkan pasien biasanya masih mengetik nomor pada saat itu.
-    if _prewarm_lock.locked():
-        wait_until(lambda: not _prewarm_lock.locked(), T, 0.2)
-    if _prewarm_at and window_exists(login):
-        log.info("Memakai Frista yang sudah disiapkan (%.0f dtk lalu).", time.time() - _prewarm_at)
-    else:
-        kill_process("frista.exe")
-        launch(CFG["frista_path"])
-    _prewarm_at = 0.0
+    kill_process("frista.exe")
+    launch(CFG["frista_path"])
 
     if not wait_until(lambda: window_exists(login), T):
         raise MacroError("Jendela login Frista tidak muncul.")
@@ -307,72 +295,6 @@ def macro_frista(noka: str | None) -> None:
         watch_verification("frista")
         if CFG["frista_auto_click"] and not CFG["dry_run"]:
             auto_click_frista(_state["since"])
-
-
-def frista_running() -> bool:
-    r = subprocess.run(["tasklist", "/FI", "IMAGENAME eq frista.exe", "/NH"],
-                       capture_output=True, text=True, creationflags=CREATE_NO_WINDOW)
-    return "frista.exe" in r.stdout.lower()
-
-
-def prewarm_frista() -> str:
-    """Buka Frista sampai jendela login muncul lalu kecilkan (minimize), tanpa mengetik apa pun.
-
-    Dipanggil halaman saat pasien masuk menu BPJS, sehingga saat pasien memilih verifikasi wajah,
-    jendela login sudah siap. Tidak melakukan apa pun bila ada proses verifikasi, atau Frista sudah berjalan.
-    """
-    global _prewarm_at
-    if _run_lock.locked():
-        return "sibuk"
-    if not _prewarm_lock.acquire(blocking=False):
-        return "sedang disiapkan"
-    try:
-        login = title_spec(CFG["frista_login_title"])
-        if _prewarm_at and window_exists(login):
-            return "sudah siap"
-        if frista_running():
-            return "dilewati: Frista sudah berjalan"
-        t0 = time.time()
-        launch(CFG["frista_path"])
-        if not wait_until(lambda: window_exists(login), CFG["timeout_sec"], 0.05):
-            log.warning("prewarm: jendela login Frista tidak muncul.")
-            kill_process("frista.exe")
-            return "gagal"
-        autoit.win_set_state(login, 6)                      # SW_MINIMIZE: jangan menutupi halaman anjungan
-        wait_until(lambda: control_exists(login, "TkChild4") and control_exists(login, "TkChild3"), 10)
-        _prewarm_at = time.time()
-        log.info("prewarm: Frista siap di latar (%.1f dtk).", _prewarm_at - t0)
-        stamp = _prewarm_at
-
-        def jaga():
-            """Frista kadang membuka lagi jendelanya sendiri (Tk selesai memuat, atau mengambil fokus).
-            Selama disiapkan di latar, kecilkan lagi segera; tutup bila tak terpakai terlalu lama."""
-            global _prewarm_at
-            akhir = time.time() + PREWARM_TTL_SEC
-            while _prewarm_at == stamp and time.time() < akhir:
-                if _run_lock.locked():
-                    return                                   # verifikasi dimulai: makro yang mengambil alih
-                try:
-                    if not window_exists(login):
-                        _prewarm_at = 0.0                   # Frista ditutup pihak lain
-                        return
-                    if not (autoit.win_get_state(login) & 16):
-                        autoit.win_set_state(login, 6)
-                        log.info("prewarm: jendela Frista muncul sendiri, dikecilkan lagi.")
-                except Exception:
-                    pass
-                time.sleep(0.3)
-            if _prewarm_at == stamp and not _run_lock.locked():
-                log.info("prewarm: tak terpakai %d dtk, Frista ditutup.", PREWARM_TTL_SEC)
-                _prewarm_at = 0.0
-                kill_process("frista.exe")
-        threading.Thread(target=jaga, daemon=True).start()
-        return "siap"
-    except Exception as e:  # noqa: BLE001
-        log.warning("prewarm gagal: %s", e)
-        return "gagal"
-    finally:
-        _prewarm_lock.release()
 
 
 # --------------------------------------------------------------------------- #
@@ -463,14 +385,7 @@ def macro_finger(noka: str | None) -> None:
     T = CFG["timeout_sec"]
     win = "[TITLE:" + CFG["finger_title"] + "]"
 
-    global _prewarm_at
     set_state("starting", "finger", "Membuka aplikasi sidik jari")
-    if _prewarm_lock.locked():                                   # pasien memilih sidik jari: batalkan Frista di latar
-        wait_until(lambda: not _prewarm_lock.locked(), T, 0.2)
-    if _prewarm_at:
-        _prewarm_at = 0.0
-        kill_process("frista.exe")                               # jangan sampai Frista menutupi aplikasi sidik jari
-        log.info("Frista di latar ditutup: pasien memakai sidik jari.")
     kill_process("After.exe")
     launch(CFG["finger_path"])
 
@@ -1145,15 +1060,6 @@ def run_exe():
     return start_macro("frista", macro_frista)
 
 
-@app.get("/siapkan_frista")
-def siapkan_frista():
-    """Siapkan Frista di latar (jendela login terbuka dan diperkecil) agar verifikasi wajah lebih cepat."""
-    if _run_lock.locked():
-        return jsonify(status="busy"), 200
-    threading.Thread(target=prewarm_frista, daemon=True).start()
-    return jsonify(status="preparing"), 200
-
-
 @app.get("/run_finger_exe")
 def run_finger_exe():
     return start_macro("finger", macro_finger)
@@ -1161,11 +1067,8 @@ def run_finger_exe():
 
 def stop_app(image: str, key: str):
     """Tutup aplikasi (juga bila makro masih berjalan: petugas boleh menutup paksa)."""
-    global _prewarm_at
     block_input(False)
     ok = kill_process(image)
-    if image == "frista.exe":
-        _prewarm_at = 0.0
     set_state("idle", None, "")
     if ok:
         return jsonify(status="stopped", message=f"Process {image} has been terminated."), 200
