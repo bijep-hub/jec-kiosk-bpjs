@@ -3,7 +3,7 @@
 Dokumen ini menjelaskan cara kerja sistem dari ujung ke ujung, supaya developer dapat memahami, memelihara,
 dan membangunnya ulang. Panduan pemasangan dan pemakaian ada di [PANDUAN.md](PANDUAN.md).
 
-- Versi yang dijelaskan: JEC Biometrik **1.5.3**, halaman web `biometrik` (Laravel 12, PHP 8.2).
+- Versi yang dijelaskan: JEC Biometrik **1.5.11**, halaman web `biometrik` **1.7.1** (Laravel 12, PHP 8.2).
 - Bahasa: Indonesia. Nama berkas dan kode ditulis apa adanya.
 
 ---
@@ -15,7 +15,7 @@ atau sidik jari lewat **Aplikasi Sidik Jari BPJS**). Dua aplikasi itu buatan BPJ
 punya API lokal, dan dioperasikan petugas. Tujuannya: pasien melakukannya sendiri di anjungan, tanpa petugas.
 
 **Yang dibuat.**
-1. Halaman web anjungan (layar sentuh): pasien memasukkan atau memindai nomor kartu BPJS, memilih wajah atau
+1. Halaman web anjungan (layar sentuh): pasien memasukkan atau memindai nomor kartu BPJS (13 digit) atau NIK (16 digit), memilih wajah atau
    sidik jari, lalu dilanjutkan ke web pendaftaran.
 2. Program Windows kecil, **JEC Biometrik** (`jec-biometrik.exe`), yang mengotomatiskan Frista dan aplikasi sidik
    jari: membuka, login, mengisi nomor peserta, dan mendeteksi kapan verifikasi selesai.
@@ -81,7 +81,7 @@ sequenceDiagram
     participant A as Frista / Aplikasi Sidik Jari
     participant S as Web pendaftaran
 
-    P->>B: Ketik 13 digit, atau pindai barcode/QR kartu
+    P->>B: Ketik 13 digit (BPJS) atau 16 digit (NIK), atau pindai barcode/QR kartu
     P->>B: Pilih "Verifikasi wajah" / "sidik jari"
     B->>J: GET /run_exe?no_peserta=NOKA  (atau /run_finger_exe)
     J-->>B: 200 {status: running}
@@ -128,11 +128,15 @@ langsung menampilkan web pendaftaran (alamat `ANJUNGAN_UMUM_URL`, bila kosong me
 | JEC Biometrik tidak berjalan | `fetch` gagal, layar menampilkan **E01** |
 | Origin tidak diizinkan | HTTP 403, **E02** |
 | Makro lain sedang berjalan | HTTP 409, **E03** |
-| Nomor bukan 13 digit | HTTP 400 atau validasi di halaman, **E04** |
+| Nomor bukan 13 atau 16 digit | HTTP 400 atau validasi di halaman, **E04**. Bila 16 digit ditolak program lama: **E11** |
 | Aplikasi gagal dibuka atau login | state `error`, **E05** (pesan teknis hanya ke konsol browser) |
 | Verifikasi tidak selesai 3 menit | aplikasi ditutup, layar kembali, **E06** |
 | Wajah/sidik jari tidak dikenali | tidak ada pola cocok; aplikasi tetap terbuka, pasien coba lagi di aplikasi |
-| Pasien meninggalkan layar | layar kembali ke awal (lihat 5.8) |
+| Pasien meninggalkan layar | layar kembali ke awal, didahului peringatan 15 detik (lihat 6.3) |
+| Verifikasi menggantung lebih dari 4 menit | penjaga halaman memaksa kembali ke menu (6.3) |
+
+Pada kegagalan yang berkode (lihat 6.4) halaman menampilkan **aksi saat gagal**: *Coba lagi*, *Panggil petugas*, dan
+*Kembali ke menu*, dengan kembali otomatis ke menu setelah 30 detik (6.3).
 
 ---
 
@@ -142,7 +146,7 @@ langsung menampilkan web pendaftaran (alamat `ANJUNGAN_UMUM_URL`, bila kosong me
 
 | Endpoint | Parameter | Respons | Keterangan |
 |---|---|---|---|
-| `/run_exe` | `no_peserta` (13 digit) | `200 {status:"running"}`, `400`, `409` | Menjalankan makro Frista di latar belakang |
+| `/run_exe` | `no_peserta` (13 digit BPJS atau 16 digit NIK) | `200 {status:"running"}`, `400`, `409` | Menjalankan makro Frista di latar belakang |
 | `/run_finger_exe` | `no_peserta` | idem | Makro aplikasi sidik jari |
 | `/stop_exe`, `/stop_finger_exe` | - | `200` atau `404 "<image> not found."` | Menutup aplikasi (`taskkill /F /T`), state kembali `idle`. `404` = sudah tertutup |
 | `/status` | - | `{state, app, message, since, verified, busy}` | Dipoll halaman |
@@ -162,6 +166,7 @@ pemantau menemukan tanda selesai; direset setiap state berubah.
 |---|---|
 | `GET /` | Alihkan ke `/biometrik` |
 | `GET /biometrik` | Halaman anjungan. Menyuntikkan `bioUrl` dan objek `cfg` (lihat 6.2) |
+| `POST /biometrik/bantuan` | Pasien menekan *Panggil petugas*. Body `{metode, gagal, kode}`; dicatat di log Laravel (`Log::warning`, tanpa nomor atau nama pasien) agar petugas dapat menelusuri. Dibatasi `throttle:6,1`. Dilindungi token CSRF |
 | `GET /biometrik/status/{noka}` | **Hanya untuk mode `vclaim`.** `{valid}`; kesalahan `{code: bad_number \| not_configured \| unreachable}` dengan status 422/502 |
 
 ---
@@ -215,6 +220,10 @@ stateDiagram-v2
 
 ### 5.4 Makro Frista (aplikasi Tk)
 
+0. **Aplikasi baru dibuka saat pasien memilih metode** (v1.5.11). Frista tidak dipanaskan di latar belakang sebelumnya.
+   Uji coba "buka Frista diam-diam" (v1.5.9/1.5.10) ditarik: Frista (Tk) menampilkan jendelanya sendiri sesaat
+   setelah diminimalkan sehingga menutupi aplikasi sidik jari. Frista mengabaikan `SW_SHOWMINNOACTIVE`.
+   Waktu buka dingin Frista 6 sampai 25 detik di PC anjungan; itu sebabnya halaman memberi hitung mundur (6.3).
 1. `taskkill frista.exe` (buang instans lama), jalankan `frista_path`.
 2. Tunggu jendela `^Login Frista` dan kontrol `TkChild4` (username) serta `TkChild3` (password).
 3. `win_activate`, **BlockInput(true)** (dengan pengaman waktu, lihat 5.6).
@@ -281,6 +290,10 @@ stateDiagram-v2
 
 ### 5.5 Makro aplikasi sidik jari (WPF)
 
+Nomor 13 digit memilih pilihan **BPJS**, nomor 16 digit memilih **NIK** (`pilih_jenis_nomor_finger`, pola
+`finger_radio_bpjs` / `finger_radio_nik`). Pilihan radio harus lewat **klik mouse sungguhan**: `Select()` UI Automation
+hanya mengubah tampilan dan tidak mengganti batas karakter kolom (13 atau 16).
+
 WPF tidak punya jendela anak Win32, jadi **tidak ada nama kontrol** yang bisa dipakai. Makro hanya memakai keyboard
 ke jendela `Aplikasi Registrasi Sidik Jari`: `username`, `{TAB}`, `password`, `{TAB}`, `{SPACE}` (login), tunggu
 `finger_login_wait_sec`, lalu ketik nomor peserta. Setelah login, jendela yang sama dipakai untuk verifikasi.
@@ -335,7 +348,7 @@ pasien**, jadi jangan dibagikan tanpa disamarkan.
   atau ada di `allowed_origins`; selain itu `403`. CORS saja tidak cukup karena permintaan `GET` tetap dieksekusi
   walau responsnya diblokir browser, jadi penjagaan dilakukan di `before_request`. Permintaan tanpa `Origin`
   (curl, skrip lokal) diterima.
-- `no_peserta` divalidasi `\d{13}` sebelum dipakai.
+- `no_peserta` divalidasi `\d{13}|\d{16}` sebelum dipakai.
 - Kredensial hanya dibaca dari `config.json`; tidak dicatat di log dan tidak dikembalikan oleh API mana pun.
 
 ### 5.9 Uji akun (`/uji_login`, `uji-akun.bat`)
@@ -348,7 +361,13 @@ aplikasi. Hanya satu percobaan login. Ditolak bila `dry_run` menyala atau userna
 
 `build.bat` membuat venv `.venv`, memasang `requirements.txt`, menjalankan PyInstaller, dan menyalin
 `config.example.json`. `pasang-autostart.ps1` (minta UAC) menyalin exe ke `C:\JEC\biometrik` tanpa menimpa
-`config.json`, lalu mendaftarkan tugas terjadwal **"JEC Biometrik"** (saat login, hak tertinggi, mulai ulang 3 kali bila gagal).
+`config.json`, lalu mendaftarkan tugas terjadwal **"JEC Biometrik"** dengan dua pemicu: **saat login** dan **setiap 5 menit** (penjaga: bila program
+ditutup atau mati, pemeriksaan berikutnya menyalakannya lagi; `MultipleInstances=IgnoreNew` mencegah ganda). Hak tertinggi,
+mulai ulang 3 kali bila gagal. Skrip ini aman dijalankan ulang untuk memperbarui (tidak menimpa `config.json`), mengambil
+`git pull` lebih dulu bila folder adalah repositori git, dan memeriksa SHA256 exe di `rilis\`. Ia juga mendaftarkan tugas
+**"JEC Web Anjungan"** (saat login; menjalankan `MULAI-ANJUNGAN.ps1 -TanpaBrowser -TanpaVerifikasi`) dan menunggu
+`http://127.0.0.1:8000/biometrik` siap. Untuk berhenti sementara: `Disable-ScheduledTask -TaskName "JEC Biometrik"`.
+`hapus-autostart` menghapus kedua tugas.
 
 ---
 
@@ -395,7 +414,7 @@ pengatur waktu mana yang berlaku.
 
 | Bagian | Cara kerja |
 |---|---|
-| **Keypad dan input** | 13 digit, `inputmode="none"` (tanpa keyboard layar bawaan). Tombol verifikasi aktif hanya bila 13 digit |
+| **Keypad dan input** | 13 digit (BPJS) atau 16 digit (NIK), `inputmode="none"` (tanpa keyboard layar bawaan). Tombol verifikasi aktif hanya bila 13 atau 16 digit (`valid()`) |
 | **Pemindai barcode/QR** | Pemindai USB berperilaku sebagai keyboard. Listener `keydown` (fase capture) mengumpulkan karakter; jarak ≤ 40 ms antar karakter dihitung "cepat". Enter dengan ≥ 3 karakter cepat dan panjang ≥ 8 dianggap hasil pindai; ambil `(?<!\d)\d{13}(?!\d)` pertama (QR boleh memuat teks lain). Karakter cepat di-`preventDefault` agar tak bocor ke tombol terfokus. Ketikan manusia tidak memenuhi syarat kecepatan. Kamera browser tidak dipakai karena butuh HTTPS |
 | **Indikator tunggu** | Poll `/status` tiap 500 ms: `starting`, `logging_in`, `ready`, `error`. Bila `/status` tak tersedia (program lama) jatuh ke perkiraan waktu (`EST_SEC`: wajah 12 dtk, sidik jari 8 dtk) |
 | **Poll `verified`** | Setelah makro dimulai, poll `/status` tiap 1 detik. `verified=true` memicu alur selesai |
@@ -406,6 +425,14 @@ pengatur waktu mana yang berlaku.
 | **Layar kembali otomatis** | Interval 1 detik. Batas = `idle` (fase input, bila ada isian/pesan) atau `done`. 10 detik terakhir tampil peringatan. Aktivitas (`pointerdown/keydown/touchstart`) mereset. Tidak berjalan saat `verify` dan `frame` |
 | **Dua bahasa** | Kamus `I18N{id,en}`; elemen statis memakai `data-t`, pesan dinamis disimpan sebagai `{key, vars}` agar ikut berganti saat bahasa diganti. Bahasa kembali ke bawaan di `resetAll()` |
 | **Pesan error** | Fungsi `fail(kode, detail)`: pesan ramah + `Kode: Exx`; rincian teknis ke `console.warn` |
+| **Aksi saat gagal** (web 1.7.1) | Untuk kode `E01 E02 E03 E05 E06 E07 E08 E11 E99` panel `#failact` terbuka: *Coba lagi* (mengulang aksi terakhir bila nomor masih sah), *Panggil petugas* (`POST /biometrik/bantuan`, lalu pesan konfirmasi) dan *Kembali ke menu*. Hitung mundur `FAIL_BACK_SEC` = 30 detik lalu `resetAll()`; sentuhan mereset hitungan |
+| **Hitung mundur login** (web 1.7.1) | Elemen `#hold` menampilkan angka turun dari `EST_SEC` (wajah 12, sidik jari 8) dengan pesan "Jangan sentuh layar, mouse, atau keyboard sampai muncul tulisan Siap". Tujuannya mencegah sentuhan pasien mengacaukan pengetikan otomatis. Bila perkiraan terlewat tetapi belum `ready`, hitungan kembali ke nilai awal |
+| **Panduan bergambar** (web 1.7.1) | Elemen `#guide` (`data-kind="face"` atau `"finger"`) menampilkan animasi SVG wajah di dalam bingkai atau jari di atas alat. Saat `body.verifying` daftar metode disembunyikan agar muat di 1920 x 1080 |
+| **Peringatan layar kembali** | 15 detik terakhir sebelum kembali otomatis muncul penghitung (`showIdle`); sentuhan membatalkannya |
+| **Penjaga verifikasi menggantung** | Interval 5 detik: bila `phase=verify` lebih dari 4 menit (melebihi batas 3 menit), `resetAll()` |
+| **Banner internet putus** (web 1.7.1) | `#netbar` menampilkan peringatan kuning di menu depan bila alamat web pendaftaran tak terjangkau. Dicek tiap 30 detik, dan saat peristiwa `online`/`offline`, lewat `reachable()` ke asal (origin) `ANJUNGAN_SEP_URL`/umum/janji. Layar `#framefail` (pendaftaran gagal dimuat dalam iframe) memberi *Coba lagi*, *Panggil petugas*, *Kembali ke menu* dengan kembali otomatis 30 detik (`ffStart`/`ffStop`) |
+| **Layar menu depan potret** | Pada `@media (orientation: portrait), (max-width: 900px)` menu muat satu layar tanpa gulir (`100dvh`, ukuran `clamp`/`min`) |
+| **Kartu BPJS** | Kartu `.card.c1` berwarna hijau (`--g1:#14803a`, `--g2:#4cc35f`) agar mudah dibedakan |
 
 ### 6.4 Kode error
 
@@ -414,12 +441,13 @@ pengatur waktu mana yang berlaku.
 | E01 | Alat verifikasi belum siap | JEC Biometrik tidak berjalan |
 | E02 | Komputer belum diizinkan | Alamat web tidak ada di `allowed_origins` |
 | E03 | Alat sedang dipakai | Makro lain berjalan (HTTP 409) |
-| E04 | Nomor tidak valid | Bukan 13 digit |
+| E04 | Nomor tidak valid | Bukan 13 atau 16 digit |
 | E05 | Aplikasi gagal dibuka/login | Jendela tak muncul, akun salah, internet |
 | E06 | Waktu verifikasi habis | 3 menit tanpa selesai |
 | E07 | Layanan BPJS tak terjangkau | Hanya mode `vclaim` |
 | E08 | Layanan belum disiapkan | Hanya mode `vclaim`, kredensial kosong |
 | E10 | Kode kartu tak dikenali | Isi barcode tanpa 13 digit |
+| E11 | NIK ditolak | 16 digit dikirim ke JEC Biometrik lama yang hanya menerima 13 digit (perbarui ke 1.5.11) |
 | E99 | Gangguan lain | - |
 
 ### 6.5 Mode `vclaim` (opsional, tidak dipakai bawaan)
@@ -442,6 +470,13 @@ ketiga). Mode ini ada karena rancangan awal; pada praktiknya penyelesaian didete
 | `biometrik/siapkan-jaringan.ps1/.bat` | Buka firewall port 8000 (subnet lokal) dan pasang Apache sebagai layanan (alternatif server tetap) |
 | `jec-biometrik/pasang-autostart`, `hapus-autostart` | Pasang/hapus tugas terjadwal |
 | `jec-biometrik/uji-akun` | Uji login satu kali |
+| `PASANG.bat/.ps1` | Wizard pemasangan dari paket ZIP: salin ke `C:\JEC-Kiosk`, cek PHP 8.2+ (ekstensi pdo_sqlite, mbstring, openssl, fileinfo, curl) dan arahkan memasang XAMPP bila belum ada, siapkan `.env`/kunci/migrasi, pasang program verifikasi lewat `pasang-autostart.ps1 -Senyap`, deteksi Frista dan `After.exe`, tanyakan username dan password BPJS (ditulis ke `config.json`), buat tugas dan pintasan desktop. Opsi `-Coba` dan `-TanpaPertanyaan` untuk uji |
+| `buat-paket.ps1` | Membangun `paket\JEC-Kiosk-Paket-<versi>.zip` (sekitar 19 MB, vendor ikut, PHP tidak, kecuali `-DenganPhp`), `JEC-Kiosk-Paket.zip` bernama tetap dan `SHA256-paket.txt`. Tidak memuat `.env`, `config.json`, log, atau sqlite |
+
+**Rilis.** Repositori sumber (privat) menyimpan exe di `jec-biometrik/rilis/` dan GitHub Release bernama versi exe. Repositori
+publik terpisah (`jec-kiosk-pasang`) hanya berisi README dan paket ZIP di Release; paket diunggah **setelah** diuji
+normal di anjungan. `MULAI-ANJUNGAN.ps1` mencari PHP di `php\php.exe`, `php-path.txt`, PATH, lalu `C:\xampp\php\php.exe`.
+Memperbarui anjungan: jalankan `pasang-autostart.bat` (instalasi dari git) atau `PASANG.bat` dari ZIP terbaru; cek `/health`.
 
 ---
 
