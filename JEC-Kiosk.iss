@@ -15,7 +15,7 @@
 ;   - Membuat ikon desktop dan Start Menu, dengan pilihan nyala otomatis saat Windows start.
 
 #define MyAppName "Anjungan Pendaftaran Mandiri JEC"
-#define MyAppVersion "1.7.1"
+#define MyAppVersion "1.7.2"
 #define MyAppPublisher "JEC Eye Hospital and Clinics"
 #define StageDir "paket\JEC-Kiosk-Paket"
 
