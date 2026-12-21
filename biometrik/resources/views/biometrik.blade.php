@@ -328,6 +328,16 @@
         .card.c2 { --g1: #0a5fc4; --g2: #2c93ee; }
         .card.c3 { --g1: #5b3fd6; --g2: #8d72f2; }
         .card.c4 { --g1: #e0700f; --g2: #f6a13e; }
+        .card.soon { filter: grayscale(.45) brightness(.9); }
+        .card.soon .go { opacity: .5; }
+        .card.soon:hover, .card.soon:focus-visible { transform: none; box-shadow: none; }
+        .card.soon:hover .wave, .card.soon:focus-visible .wave { transform: translateX(-5%); }
+        .card.soon:hover .ico svg, .card.soon:focus-visible .ico svg { animation: none; }
+        .card .soon-badge {
+            position: absolute; top: 14px; right: 14px; z-index: 2; padding: 5px 14px; border-radius: 999px;
+            background: rgba(10, 22, 40, .72); color: #fff; font-family: var(--text); font-weight: 700;
+            font-size: .82rem; letter-spacing: .02em; box-shadow: 0 6px 14px -6px rgba(0, 0, 0, .5);
+        }
         .card::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 48%); }
         .card::after {
             content: ""; position: absolute; top: -25%; bottom: -25%; left: -45%; width: 34%; z-index: 1; pointer-events: none;
@@ -526,7 +536,10 @@
                     <span><strong data-t="c3t">Janji Temu</strong><small data-t="c3d">Konfirmasi dan pendaftaran sesuai jadwal kunjungan Anda</small></span>
                     <span class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>
                 </button>
-                <button type="button" class="card c4" data-go="nik">
+                <button type="button" class="card c4 @if(!($cfg['nikAktif'] ?? false)) soon @endif" data-go="nik">
+                    @unless($cfg['nikAktif'] ?? false)
+                        <span class="soon-badge" data-t="soon_badge">Segera Hadir</span>
+                    @endunless
                     <span class="wave"></span>
                     <span class="ico"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(-8 56 56)"><rect x="8" y="28" width="88" height="62" rx="9" fill="#fff"/><circle cx="33" cy="50" r="8.5" fill="#2080c8"/><path d="M18 78c2-11 8-15 15-15s13 4 15 15z" fill="#2080c8"/><rect x="58" y="44" width="30" height="7" rx="3.5" fill="#7fb4ea"/><rect x="58" y="58" width="22" height="7" rx="3.5" fill="#cfe1f5"/></g><circle cx="90" cy="90" r="22" fill="#38b048" stroke="#fff" stroke-width="5"/><path d="M90 78v24M78 90h24" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg></span>
                     <span class="sep"></span>
@@ -764,7 +777,7 @@
             c1t: 'BPJS', c1d: 'Pendaftaran pasien dengan jaminan BPJS',
             c2t: 'Umum / Asuransi', c2d: 'Pendaftaran pasien umum atau menggunakan asuransi',
             c3t: 'Janji Temu', c3d: 'Konfirmasi dan pendaftaran sesuai jadwal kunjungan Anda',
-            c4t: 'Pasien Baru', c4d: 'Pendaftaran pertama kali di JEC',
+            c4t: 'Pasien Baru', c4d: 'Pendaftaran pertama kali di JEC', soon_badge: 'Segera Hadir',
             foot_b: 'Butuh Bantuan?', foot_t: 'Silakan hubungi petugas JEC di area ini.', foot_touch: 'Sentuh layar untuk memilih layanan',
             back_menu: '← Kembali ke menu', cancel: 'Batal',
             pin_t: 'PIN petugas', pin_salah: 'PIN salah. Coba lagi.',
@@ -848,7 +861,7 @@
             c1t: 'BPJS', c1d: 'Registration for patients with BPJS coverage',
             c2t: 'Private / Insurance', c2d: 'Registration for private-pay or insured patients',
             c3t: 'Appointment', c3d: 'Confirm and register for your scheduled visit',
-            c4t: 'New Patient', c4d: 'First-time registration at JEC',
+            c4t: 'New Patient', c4d: 'First-time registration at JEC', soon_badge: 'Coming Soon',
             foot_b: 'Need help?', foot_t: 'Please ask the JEC staff in this area.', foot_touch: 'Touch the screen to choose a service',
             back_menu: '← Back to menu', cancel: 'Cancel',
             pin_t: 'Staff PIN', pin_salah: 'Wrong PIN. Try again.',
@@ -1372,7 +1385,7 @@
         view = v;
         document.body.classList.remove('view-home', 'view-bpjs', 'view-nik', 'staff-on');
         document.body.classList.add('view-' + v);
-        nikEl.value = ''; nikMsg.style.display = 'none'; nikRefresh();
+        nikEl.value = ''; nikMsg.style.display = CFG.nikAktif ? 'none' : 'block'; nikRefresh();
         touch();
     }
     // Umum/Asuransi dan Janji temu: langsung ke web pendaftaran, tanpa nomor BPJS dan tanpa verifikasi.
@@ -1427,11 +1440,20 @@
     function nikRefresh() {
         const n = nikEl.value.length;
         document.getElementById('nikn').textContent = n + ' / 16';
-        nikGo.disabled = n !== 16;
+        nikGo.disabled = !CFG.nikAktif || n !== 16;
     }
     async function cariNik(nik) {
         // TODO: panggil API pencarian pasien (mis. via route Laravel yang meneruskan ke sistem internal JEC).
         return { tersedia: false };
+    }
+    // Fitur belum tersambung ke SIMRS (ANJUNGAN_NIK_AKTIF=false secara bawaan): kunci layar, tampilkan info tetap.
+    if (!CFG.nikAktif) {
+        nikEl.disabled = true;
+        nikGo.disabled = true;
+        document.querySelectorAll('#nikpad .nkey').forEach(k => k.disabled = true);
+        const soon = document.createElement('span');
+        soon.dataset.t = 'nik_belum';
+        nikMsg.className = 'err'; nikMsg.style.display = 'block'; nikMsg.appendChild(soon);
     }
     nikGo.addEventListener('click', async () => {
         if (nikEl.value.length !== 16) return;

@@ -43,6 +43,7 @@ return [
         'verify_mode'      => env('ANJUNGAN_VERIFY_MODE', 'manual'),
         'umum_url'         => env('ANJUNGAN_UMUM_URL', 'https://patient-identity-jec.web.app/self-service/registration'), // kartu Umum / Asuransi
         'janji_url'        => env('ANJUNGAN_JANJI_URL', 'https://patient-identity-jec.web.app/self-service/appointment'), // kartu Janji temu
+        'nik_aktif'        => (bool) env('ANJUNGAN_NIK_AKTIF', false),    // kartu "Pasien Baru" (cari NIK). Nonaktif: tampil "Segera Hadir", tak bisa dibuka. Aktifkan setelah API SIMRS tersedia (cariNik() di blade)
         'sep_mode'         => env('ANJUNGAN_SEP_MODE', 'embed'),          // embed = tampil di dalam halaman | redirect = pindah halaman
         'version' => '1.7.1', // versi halaman anjungan (tampil kecil di pojok kiri bawah); samakan dengan rilis
         'staff_pin'        => env('ANJUNGAN_STAFF_PIN', ''),              // PIN untuk membuka tombol petugas (tekan lama logo 3 detik); kosong = tanpa PIN

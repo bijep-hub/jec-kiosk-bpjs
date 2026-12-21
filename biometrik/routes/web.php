@@ -23,6 +23,7 @@ Route::get('/biometrik', function () {
             'umumUrl' => (string) (config('services.anjungan.umum_url') ?: config('services.anjungan.sep_url')),
             'staffPin' => preg_replace('/\D/', '', (string) config('services.anjungan.staff_pin')),
             'janjiUrl' => (string) config('services.anjungan.janji_url'),
+            'nikAktif' => (bool) config('services.anjungan.nik_aktif'),
             'sepMode' => config('services.anjungan.sep_mode') === 'redirect' ? 'redirect' : 'embed',
             'sepMax'  => max(30, (int) config('services.anjungan.sep_max_seconds')),
             'lang'    => config('services.anjungan.lang') === 'en' ? 'en' : 'id',
