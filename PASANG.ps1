@@ -211,8 +211,12 @@ try {
         $fg = Cari-Aplikasi 'Aplikasi Sidik Jari' @("${env:ProgramFiles(x86)}\BPJS Kesehatan\Aplikasi Sidik Jari BPJS Kesehatan\After.exe", "$env:ProgramFiles\BPJS Kesehatan\Aplikasi Sidik Jari BPJS Kesehatan\After.exe") 'After.exe' $Finger
         if ($fr) { $teks = Set-NilaiJson $teks 'frista_path' $fr }
         if ($fg) { $teks = Set-NilaiJson $teks 'finger_path' $fg }
-        if ($Username) { $user = $Username } else { Say ''; Say '  Masukkan akun BPJS yang dipakai untuk login di Frista dan aplikasi sidik jari.'; $user = Tanya '  Username BPJS' }
-        if ($Password) { $pass = $Password } else {
+        if ($Username) { $user = $Username }
+        elseif ($TanpaPertanyaan) { $user = $null }
+        else { Say ''; Say '  Masukkan akun BPJS yang dipakai untuk login di Frista dan aplikasi sidik jari.'; $user = Tanya '  Username BPJS' }
+        if ($Password) { $pass = $Password }
+        elseif ($TanpaPertanyaan) { $pass = $null }
+        else {
             $ss = Read-Host '  Password BPJS (tidak tampil saat diketik)' -AsSecureString
             $b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($ss)
             try { $pass = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b) }

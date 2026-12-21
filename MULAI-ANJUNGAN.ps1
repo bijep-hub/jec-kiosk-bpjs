@@ -69,19 +69,49 @@ if (-not $TanpaVerifikasi) {
 } else { Say "  [1/3] Program verifikasi: dilewati" }
 
 # --- 2. Server web
-if (Test-Port $Port) {
-    Say "  [2/3] Server web: sudah berjalan di port $Port"
-} else {
+# Panggil "php -S" langsung (bukan "artisan serve"): artisan serve menjalankan proses PHP
+# di dalam proses PHP lagi (lewat Symfony Process), dan lapisan tambahan itu bisa gagal
+# bind soket (pesan "Failed to listen ... reason: ?") saat dipanggil tersembunyi
+# (-WindowStyle Hidden) di sebagian komputer. Panggilan langsung ini berperilaku sama
+# persis dengan artisan serve (lihat ServeCommand::serverCommand() di Laravel).
+$serverRouter = Join-Path $web 'server.php'
+if (-not (Test-Path $serverRouter)) {
+    $serverRouter = Join-Path $web 'vendor\laravel\framework\src\Illuminate\Foundation\resources\server.php'
+}
+function Nyalakan-ServerWeb {
     $bind = if ($Lan) { '0.0.0.0' } else { '127.0.0.1' }
-    Start-Process $php -ArgumentList @('artisan', 'serve', "--host=$bind", "--port=$Port") `
-        -WorkingDirectory $web -WindowStyle Hidden
-    Say "  [2/3] Server web: dinyalakan (port $Port$(if ($Lan) { ', terbuka untuk jaringan' }))"
+    Start-Process $php -ArgumentList @('-S', "${bind}:${Port}", $serverRouter) `
+        -WorkingDirectory (Join-Path $web 'public') -WindowStyle Hidden
+}
+function Tunggu-Halaman {
+    $ok = $false
+    for ($i = 0; $i -lt 40 -and -not $ok; $i++) {
+        try { $ok = (Invoke-WebRequest $url -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200 } catch { Start-Sleep -Milliseconds 500 }
+    }
+    return $ok
 }
 
-# --- Tunggu sampai halaman benar-benar siap
 $ok = $false
-for ($i = 0; $i -lt 40 -and -not $ok; $i++) {
-    try { $ok = (Invoke-WebRequest $url -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200 } catch { Start-Sleep -Milliseconds 500 }
+if (Test-Port $Port) {
+    Say "  [2/3] Server web: sudah berjalan di port $Port"
+    $ok = Tunggu-Halaman
+} else {
+    Nyalakan-ServerWeb
+    Say "  [2/3] Server web: dinyalakan (port $Port$(if ($Lan) { ', terbuka untuk jaringan' }))"
+    $ok = Tunggu-Halaman
+    if (-not $ok) {
+        # Percobaan sekali lagi bila gagal (mis. sempat tabrakan sesaat saat menyala), supaya
+        # tidak perlu campur tangan IT untuk kendala yang sifatnya sementara.
+        Say "  [2/3] Belum menjawab, mencoba sekali lagi..." Yellow
+        Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue |
+            Select-Object -ExpandProperty OwningProcess -Unique |
+            ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue } |
+            Where-Object { $_.ProcessName -like 'php*' } |
+            Stop-Process -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Seconds 1
+        Nyalakan-ServerWeb
+        $ok = Tunggu-Halaman
+    }
 }
 if (-not $ok) { throw "Halaman anjungan belum bisa dibuka di $url. Periksa storage\logs\laravel.log." }
 
