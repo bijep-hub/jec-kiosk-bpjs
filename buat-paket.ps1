@@ -93,17 +93,22 @@ openssl.cafile = "cacert.pem"
 }
 
 # 6. Petunjuk singkat di dalam paket
+$baris3 = if ($DenganPhp) {
+    'PHP sudah ikut di dalam paket ini: tidak perlu mengunduh atau memasang apa pun selain paket ini sendiri.'
+} else {
+    'Pemasang akan memeriksa PHP. Bila belum ada, Anda dipandu memasang XAMPP (gratis) dari situs resminya.'
+}
 @"
 ANJUNGAN PENDAFTARAN MANDIRI JEC (versi web $versi, program verifikasi $exeVer)
 
-CARA PASANG (tanpa akun apa pun; internet hanya perlu bila PHP/XAMPP belum terpasang):
+CARA PASANG (tanpa akun apa pun; internet hanya perlu untuk membuka halaman pendaftaran nantinya):
 1. Klik kanan berkas ZIP ini, pilih "Extract All" (Ekstrak semua), lalu tekan Extract.
 2. Buka folder hasil ekstrak, klik dua kali  PASANG.bat
 3. Jika muncul peringatan biru "Windows protected your PC": klik "More info", lalu "Run anyway".
 4. Jika muncul jendela Yes/No: pilih Yes.
 5. Jawab pertanyaan yang muncul (akun BPJS), tunggu sampai tertulis SELESAI.
 
-Pemasang akan memeriksa PHP. Bila belum ada, Anda dipandu memasang XAMPP (gratis) dari situs resminya.
+$baris3
 Sebelum memasang, pastikan Frista dan Aplikasi Sidik Jari BPJS sudah terpasang dan bisa login secara manual.
 Panduan lengkap: folder docs\PANDUAN.md
 "@ | Set-Content (Join-Path $stage 'BACA-DULU.txt') -Encoding UTF8

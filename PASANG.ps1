@@ -9,15 +9,29 @@
 #   6. Menyalakan, membuat ikon di desktop, dan (pilihan) menyala sendiri saat komputer hidup
 #
 # Aman dijalankan ulang: .env dan config.json yang sudah ada tidak ditimpa tanpa persetujuan Anda.
-#   -Coba  uji tanpa hak administrator: tidak memasang tugas terjadwal, ikon, atau menyalakan program.
+#   -Coba      uji tanpa hak administrator: tidak memasang tugas terjadwal, ikon, atau menyalakan program.
+#   -TanpaIkon jangan buat ikon desktop/startup sendiri (dipakai saat dipanggil dari installer, yang membuat ikonnya sendiri).
+#   -KredFile  berkas JSON sementara berisi {"username":"...","password":"..."}; dibaca sekali lalu dihapus
+#              (dipakai installer agar password tidak lewat baris perintah).
 param(
     [string]$Folder = 'C:\JEC-Kiosk',
     [string]$ProgramFolder = 'C:\JEC\biometrik',
     [switch]$Coba,
     [switch]$TanpaPertanyaan,          # untuk uji: pakai nilai dari parameter di bawah
+    [switch]$TanpaIkon,
+    [string]$KredFile,
     [string]$Frista, [string]$Finger, [string]$Username, [string]$Password
 )
 $ErrorActionPreference = 'Stop'
+
+# Akun lewat berkas sementara (lebih aman daripada argumen -Password yang tampak di daftar proses).
+if ($KredFile -and (Test-Path $KredFile)) {
+    try {
+        $k = Get-Content $KredFile -Raw | ConvertFrom-Json
+        if ($k.username) { $Username = $k.username }
+        if ($k.password) { $Password = $k.password }
+    } catch {} finally { Remove-Item -Force $KredFile -ErrorAction SilentlyContinue }
+}
 
 function Say($t = '', $c = 'Gray') { Write-Host $t -ForegroundColor $c }
 function Langkah($n, $t) { Say ''; Say "[$n/6] $t" Cyan }
@@ -221,20 +235,24 @@ try {
         foreach ($i in 1..15) { try { $ok = (Invoke-RestMethod 'http://127.0.0.1:5000/health' -TimeoutSec 2).ok } catch { Start-Sleep 1 }; if ($ok) { break } }
         if ($ok) { Say '  Program verifikasi berjalan.' Green } else { Say '  Program verifikasi belum menjawab. Periksa C:\JEC\biometrik\jec-biometrik.log.' Yellow }
 
-        $ws = New-Object -ComObject WScript.Shell
-        function Buat-Ikon($lokasi, $nama, $target, $argumen, $ket) {
-            $l = $ws.CreateShortcut((Join-Path $lokasi "$nama.lnk"))
-            $l.TargetPath = $target; $l.Arguments = $argumen; $l.WorkingDirectory = $Folder; $l.Description = $ket
-            $l.WindowStyle = 7; $l.Save()
-        }
-        $desktop = [Environment]::GetFolderPath('Desktop')
-        Buat-Ikon $desktop 'Anjungan JEC (layar penuh)' (Join-Path $Folder 'MULAI-ANJUNGAN-LAYAR-PENUH.bat') '' 'Menyalakan anjungan layar penuh. Keluar dengan Alt+F4.'
-        Buat-Ikon $desktop 'Anjungan JEC (uji coba)' (Join-Path $Folder 'MULAI-ANJUNGAN.bat') '' 'Menyalakan anjungan di jendela biasa.'
-        Buat-Ikon $desktop 'Matikan server Anjungan JEC' (Join-Path $Folder 'BERHENTI-ANJUNGAN.bat') '' 'Mematikan server web anjungan.'
-        Say '  Ikon dibuat di desktop.' Green
-        if (TanyaYa '  Nyalakan anjungan otomatis setiap komputer dihidupkan?') {
-            Buat-Ikon ([Environment]::GetFolderPath('Startup')) 'Anjungan JEC' (Join-Path $Folder 'MULAI-ANJUNGAN-LAYAR-PENUH.bat') '' 'Anjungan JEC menyala otomatis.'
-            Say '  Anjungan akan menyala sendiri saat komputer dihidupkan.' Green
+        if ($TanpaIkon) {
+            Say '  (ikon dibuat oleh installer)' Gray
+        } else {
+            $ws = New-Object -ComObject WScript.Shell
+            function Buat-Ikon($lokasi, $nama, $target, $argumen, $ket) {
+                $l = $ws.CreateShortcut((Join-Path $lokasi "$nama.lnk"))
+                $l.TargetPath = $target; $l.Arguments = $argumen; $l.WorkingDirectory = $Folder; $l.Description = $ket
+                $l.WindowStyle = 7; $l.Save()
+            }
+            $desktop = [Environment]::GetFolderPath('Desktop')
+            Buat-Ikon $desktop 'Anjungan JEC (layar penuh)' (Join-Path $Folder 'MULAI-ANJUNGAN-LAYAR-PENUH.bat') '' 'Menyalakan anjungan layar penuh. Keluar dengan Alt+F4.'
+            Buat-Ikon $desktop 'Anjungan JEC (uji coba)' (Join-Path $Folder 'MULAI-ANJUNGAN.bat') '' 'Menyalakan anjungan di jendela biasa.'
+            Buat-Ikon $desktop 'Matikan server Anjungan JEC' (Join-Path $Folder 'BERHENTI-ANJUNGAN.bat') '' 'Mematikan server web anjungan.'
+            Say '  Ikon dibuat di desktop.' Green
+            if (TanyaYa '  Nyalakan anjungan otomatis setiap komputer dihidupkan?') {
+                Buat-Ikon ([Environment]::GetFolderPath('Startup')) 'Anjungan JEC' (Join-Path $Folder 'MULAI-ANJUNGAN-LAYAR-PENUH.bat') '' 'Anjungan JEC menyala otomatis.'
+                Say '  Anjungan akan menyala sendiri saat komputer dihidupkan.' Green
+            }
         }
     }
 
